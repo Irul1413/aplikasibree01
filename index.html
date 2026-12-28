@@ -29,6 +29,7 @@ details,.kotak{background:#222;padding:12px;border-radius:10px;margin:8px 0}.tgl
 <button class="u" onclick="kirimRekap()">Kirim Rekap ke WhatsApp</button></div>
 <h2>Riwayat</h2><div id="rw"></div>
 <script>
+  window.onerror=function(e){alert('eror:'+e)};
 let E=i=>document.getElementById(i),rp=n=>'Rp'+(+n||0).toLocaleString('id-ID');
 let data=JSON.parse(localStorage.data||'[]'),hist=JSON.parse(localStorage.hist||'[]');
 E('s').value=localStorage.sales||'';E('tg').value=localStorage.tgl||new Date().toISOString().slice(0,10);E('bl').value=new Date().toISOString().slice(0,7);
