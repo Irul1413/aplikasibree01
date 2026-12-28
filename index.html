@@ -26,6 +26,7 @@ summary{font-weight:bold}
 </select>
 <input id="inNama" placeholder="Nama barang">
 <input id="inAwal" type="number" placeholder="Stok awal">
+<input id="inTerjual" type="number" placeholder="Terjual (boleh kosong)">
 <input id="inAkhir" type="number" placeholder="Stok akhir (boleh kosong)">
 <input id="inHarga" type="number" placeholder="Harga per barang (Rp)">
 <button id="btnTambah" type="button">+ Tambah Barang</button>
@@ -54,26 +55,26 @@ el('inSales').value=localStorage.getItem('sales')||'';
 el('inTgl').value=localStorage.getItem('tgl')||new Date().toISOString().slice(0,10);
 el('inBulan').value=new Date().toISOString().slice(0,7);
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
+function belum(d){return d.j===null||d.j===undefined}
 function simpan(){
 localStorage.setItem('data',JSON.stringify(data));
 localStorage.setItem('hist',JSON.stringify(hist));
 localStorage.setItem('sales',el('inSales').value);
 localStorage.setItem('tgl',el('inTgl').value);
 }
-function hitung(d){var t=0,o=0;d.forEach(function(x){if(x.b!==null&&x.b!==undefined){t+=x.j||0;o+=x.o||0}});return[t,o]}
+function hitung(d){var t=0,o=0;d.forEach(function(x){if(!belum(x)){t+=x.j||0;o+=x.o||0}});return[t,o]}
 function tampil(){
 var h=hitung(data);el('isi').innerHTML='';
 data.forEach(function(d,i){
-var belum=(d.b===null||d.b===undefined);
-var ket=belum?'<span class="kuning">Belum Diinput</span>':'Terjual '+d.j;
-el('isi').innerHTML+='<tr><td>'+(d.toko||'-')+'</td><td>'+d.n+'</td><td>'+d.a+'</td><td>'+(belum?'-':d.b)+'</td><td>'+ket+'</td><td>'+(belum?'-':rp(d.o))+'</td><td><button class="hapus" onclick="hapus('+i+')">🗑</button></td></tr>';
+var ket=belum(d)?'<span class="kuning">Belum Diinput</span>':'Terjual '+d.j;
+el('isi').innerHTML+='<tr><td>'+(d.toko||'-')+'</td><td>'+d.n+'</td><td>'+d.a+'</td><td>'+(d.b===null||d.b===undefined?'-':d.b)+'</td><td>'+ket+'</td><td>'+(belum(d)?'-':rp(d.o))+'</td><td><button class="hapus" onclick="hapus('+i+')">🗑</button></td></tr>';
 });
 el('total').innerText='Total Terjual: '+h[0];
 el('duit').innerText='Total Omzet: '+rp(h[1]);
 tampilRiwayat();tampilRekap();simpan();
 }
 function dataRekap(){
-var perToko={},total=0,omzet=0,jml=0,belum=0;
+var perToko={},total=0,omzet=0,jml=0,blm=0;
 var bln=el('inBulan').value,cari=el('inCariToko').value.toLowerCase();
 hist.forEach(function(h){
 if(!h.tgl||h.tgl.indexOf(bln)!==0)return;
@@ -81,7 +82,7 @@ var ada=false;
 (h.data||[]).forEach(function(d){
 if(cari&&(d.toko||'').toLowerCase().indexOf(cari)<0)return;
 ada=true;
-if(d.b===null||d.b===undefined){belum++;return}
+if(belum(d)){blm++;return}
 total+=d.j||0;omzet+=d.o||0;
 var k=d.toko||'-';
 if(!perToko[k])perToko[k]={j:0,o:0};
@@ -89,7 +90,7 @@ perToko[k].j+=d.j||0;perToko[k].o+=d.o||0;
 });
 if(ada)jml++;
 });
-return{perToko:perToko,total:total,omzet:omzet,jml:jml,belum:belum};
+return{perToko:perToko,total:total,omzet:omzet,jml:jml,belum:blm};
 }
 function tampilRekap(){
 var r=dataRekap(),baris='';
@@ -103,8 +104,7 @@ el('riwayat').innerHTML=hist.length?'':'<p style="text-align:center">Belum ada r
 hist.slice().reverse().forEach(function(h,ri){
 var i=hist.length-1-ri,hh=hitung(h.data||[]);
 var detail=(h.data||[]).map(function(d,x){
-var belum=(d.b===null||d.b===undefined);
-return (x+1)+'. '+(d.toko||'-')+' - '+d.n+'<br>Awal: '+d.a+' | Akhir: '+(belum?'Belum Diinput':d.b)+' | '+(belum?'Belum Diinput':'Terjual '+d.j+' = '+rp(d.o));
+return (x+1)+'. '+(d.toko||'-')+' - '+d.n+'<br>Awal: '+d.a+' | Akhir: '+(d.b===null||d.b===undefined?'-':d.b)+' | '+(belum(d)?'Belum Diinput':'Terjual '+d.j+' = '+rp(d.o));
 }).join('<br><br>');
 el('riwayat').innerHTML+='<details><summary>'+h.tgl+' - '+(h.sales||'-')+'<br>Terjual: '+hh[0]+' | Omzet: '+rp(hh[1])+'</summary><br>'+detail+'<br><br><button class="biru" onclick="kirimRiwayat('+i+')">Kirim Riwayat ke WhatsApp</button><button class="merah" onclick="hapusRiwayat('+i+')">Hapus Riwayat Ini</button></details>';
 });
@@ -113,11 +113,11 @@ function tambah(){
 var n=el('inNama').value||'Barang';
 var a=Number(el('inAwal').value)||0;
 var harga=Number(el('inHarga').value)||0;
+var j=el('inTerjual').value==='' ? null : Number(el('inTerjual').value);
 var b=el('inAkhir').value==='' ? null : Number(el('inAkhir').value);
-var j=b===null ? 0 : a-b;
-data.push({toko:el('inToko').value,n:n,a:a,b:b,h:harga,j:j,o:j*harga});
+data.push({toko:el('inToko').value,n:n,a:a,b:b,h:harga,j:j,o:j===null?0:j*harga});
 tampil();
-el('inNama').value='';el('inAwal').value='';el('inAkhir').value='';el('inHarga').value='';el('inPilih').value='';
+el('inNama').value='';el('inAwal').value='';el('inTerjual').value='';el('inAkhir').value='';el('inHarga').value='';el('inPilih').value='';
 }
 function hapus(i){data.splice(i,1);tampil()}
 function hapusRiwayat(i){if(confirm('Hapus riwayat ini?')){hist.splice(i,1);tampil()}}
@@ -126,7 +126,8 @@ var h=hitung(daftar);
 var txt='📋 *REPORT SALES*\nSales: '+(s||'-')+'\nTanggal: '+tanggal+'\n\n';
 daftar.forEach(function(d,i){
 txt+=(i+1)+'. '+(d.toko||'-')+' - '+d.n+'\nStok Awal: '+d.a+'\n';
-txt+=(d.b===null||d.b===undefined)?'Stok Akhir: Belum Diinput\nKeterangan: Belum Diinput\n\n':'Stok Akhir: '+d.b+'\nPenjualan: '+d.j+' x '+rp(d.h)+' = '+rp(d.o)+'\n\n';
+txt+='Stok Akhir: '+(d.b===null||d.b===undefined?'Belum Diinput':d.b)+'\n';
+txt+=belum(d)?'Keterangan: Belum Diinput\n\n':'Penjualan: '+d.j+' x '+rp(d.h)+' = '+rp(d.o)+'\n\n';
 });
 txt+='*Total Terjual: '+h[0]+'*\n*Total Omzet: '+rp(h[1])+'*';
 return txt;
@@ -155,7 +156,7 @@ window.open('https://wa.me/?text='+encodeURIComponent(txt));
 el('btnReset').onclick=function(){
 if(!data.length){alert('Report masih kosong bree');return}
 if(confirm('Simpan report ini ke riwayat?')){
-hist.push({tgl:el('inTgl').value,sales:el('inSales').value,data:data});
+hist.push({tgl:el('inTgl').value,sales:el('inSales').value,data:[STRIPPED]
 data=[];el('inToko').value='';el('inTgl').value=new Date().toISOString().slice(0,10);tampil();
 alert('Kesimpan di riwayat ✅');
 }
