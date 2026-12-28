@@ -68,3 +68,13 @@ h+='</table>'});E('rk').innerHTML=h}
 function kirimRekap(){let r=ambil(),x='REKAP\n'+(E('ft').value?'Tanggal: '+E('ft').value:'Bulan: '+E('bl').value)+'\n\n';
 Object.keys(r.g).sort().forEach(tg=>{let g=r.g[tg];x+='Tanggal: '+tg+'\n';
 g.rows.forEach((v,i)=>{let d=v.d;x+=(i+1)+'. '+(d.toko||'-')+' - '+d.n+'\nAwal: '+d.a+' Terjual: '+(blm(d)?'Belum
+x+='Subtotal: '+g.j+' | '+rp(g.o)+'\n\n'});
+wa(x+'Total Terjual: '+r.t+'\nTotal Omzet: '+rp(r.o))}
+function excel(){let r=ambil(),ts=Object.keys(r.g).sort();if(!ts.length)return alert('Tidak ada data');
+let isi='Tanggal;Sales;Toko;Produk;Awal;Terjual;Akhir;Harga;Omzet\n';
+ts.forEach(tg=>r.g[tg].rows.forEach(v=>{let d=v.d;isi+=tg+';'+(v.sales||'')+';'+(d.toko||'-')+';'+d.n+';'+d.a+';'+(blm(d)?'Belum Diinput':d.j)+';'+(d.b??'')+';'+(d.h||0)+';'+(blm(d)?'':d.o)+'\n'}));
+isi+=';;;;TOTAL;'+r.t+';;;'+r.o+'\n';
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([isi],{type:'text/csv'}));
+a.download='rekap-'+(E('ft').value||E('bl').value)+'.csv';a.click();alert('Ke-download bree')}
+tampil();
+</script></body></html>
