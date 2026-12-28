@@ -61,7 +61,7 @@ riwayat.innerHTML=hist.length?'':'<p style="text-align:center">Belum ada riwayat
 hist.slice().reverse().forEach((h,ri)=>{
 let i=hist.length-1-ri;let[t,o]=hitung(h.data);
 let detail=h.data.map((d,x)=>`${x+1}. ${d.toko||'-'} - ${d.n}<br>Awal: ${d.a} | Akhir: ${d.b===null?'Belum Diinput':d.b} | ${d.b===null?'Belum Diinput':'Terjual '+d.j+' = '+rp(d.o)}`).join('<br><br>');
-riwayat.innerHTML+=`<details><summary>${h.tgl} - ${h.sales||'-'}<br>Terjual: ${t} | Omzet: ${rp(o)}</summary><br>${detail}<br><br><button class="merah" onclick="hapusRiwayat(${i})">Hapus Riwayat Ini</button></details>`});
+riwayat.innerHTML+=`<details><summary>${h.tgl} - ${h.sales||'-'}<br>Terjual: ${t} | Omzet: ${rp(o)}</summary><br>${detail}<br><br><button class="biru" onclick="kirimRiwayat(${i})">Kirim Riwayat ke WhatsApp</button><button class="merah" onclick="hapusRiwayat(${i})">Hapus Riwayat Ini</button></details>`});
 }
 function tambah(){
 let n=nama.value||'Barang',a=+awal.value,h=+harga.value;
@@ -75,18 +75,20 @@ function hapusRiwayat(i){if(confirm('Hapus riwayat ini?')){hist.splice(i,1);tamp
 function reset(){
 if(!data.length){alert('Report masih kosong bree');return}
 if(confirm('Simpan report ini ke riwayat?')){
-hist.push({tgl:tgl.value,sales:sales.value,data:data});
+hist.push({tgl:tgl.value,sales:sales.value,data:[...data]});
 data=[];toko.value='';tgl.value=new Date().toISOString().slice(0,10);tampil();
 alert('Kesimpan di riwayat ✅')}
 }
-function kirim(){
-let[t,o]=hitung(data);
-let txt='📋 *REPORT SALES*\nSales: '+(sales.value||'-')+'\nTanggal: '+tgl.value+'\n\n';
-data.forEach((d,i)=>{
+function buatTeks(s,tanggal,daftar){
+let[t,o]=hitung(daftar);
+let txt='📋 *REPORT SALES*\nSales: '+(s||'-')+'\nTanggal: '+tanggal+'\n\n';
+daftar.forEach((d,i)=>{
 txt+=`${i+1}. ${d.toko||'-'} - ${d.n}\nStok Awal: ${d.a}\n`;
 txt+=d.b===null?'Stok Akhir: Belum Diinput\nKeterangan: Belum Diinput\n\n':`Stok Akhir: ${d.b}\nPenjualan: ${d.j} x ${rp(d.h)} = ${rp(d.o)}\n\n`});
 txt+='*Total Terjual: '+t+'*\n*Total Omzet: '+rp(o)+'*';
-window.open('https://wa.me/?text='+encodeURIComponent(txt));
+return txt;
 }
+function kirim(){window.open('https://wa.me/?text='+encodeURIComponent(buatTeks(sales.value,tgl.value,data)))}
+function kirimRiwayat(i){let h=hist[i];window.open('https://wa.me/?text='+encodeURIComponent(buatTeks(h.sales,h.tgl,h.data)))}
 tampil();
 </script></body></html>
