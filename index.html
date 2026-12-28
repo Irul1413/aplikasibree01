@@ -5,13 +5,14 @@
 <style>
 body{font-family:sans-serif;background:#111;color:#fff;padding:20px;margin:0}
 h1,h2{text-align:center}input,button,select{width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;font-size:16px;box-sizing:border-box}
-button{background:#22c55e;color:#fff;font-weight:bold}.biru{background:#2563eb}.merah{background:#dc2626}
+button{background:#22c55e;color:#fff;font-weight:bold}.biru{background:#2563eb}.merah{background:#dc2626}.ungu{background:#7c3aed}
 table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px}
 td,th{border:1px solid #444;padding:7px;text-align:center}
 .hapus{background:#dc2626;padding:6px;margin:0;width:auto}
 .kuning{color:#facc15;font-weight:bold}
 details{background:#222;padding:12px;border-radius:10px;margin:8px 0}
 summary{font-weight:bold}
+.kotak{background:#222;padding:15px;border-radius:12px;margin:10px 0}
 </style></head><body>
 <h1>📋 Report Sales</h1>
 <input id="sales" placeholder="Nama sales" oninput="simpan()">
@@ -33,6 +34,16 @@ summary{font-weight:bold}
 <h3 id="duit">Total Omzet: Rp0</h3>
 <button class="biru" onclick="kirim()">Kirim Report ke WhatsApp</button>
 <button class="merah" onclick="reset()">Simpan ke Riwayat & Report Baru</button>
+
+<h2>📊 Rekap Bulanan</h2>
+<div class="kotak">
+<label>Filter Bulan:</label>
+<input id="bulan" type="month" onchange="tampilRekap()">
+<input id="cariToko" placeholder="Filter nama toko (boleh kosong)" oninput="tampilRekap()">
+<div id="rekap"></div>
+<button class="ungu" onclick="kirimRekap()">Kirim Rekap ke WhatsApp</button>
+</div>
+
 <h2>🗂 Riwayat Report</h2>
 <div id="riwayat"></div>
 <script>
@@ -40,6 +51,7 @@ let data=JSON.parse(localStorage.data||'[]');
 let hist=JSON.parse(localStorage.hist||'[]');
 sales.value=localStorage.sales||'';
 tgl.value=localStorage.tgl||new Date().toISOString().slice(0,10);
+bulan.value=new Date().toISOString().slice(0,7);
 let rp=n=>'Rp'+n.toLocaleString('id-ID');
 function ganti(){
 if(pilih.value=='lain'||pilih.value==''){nama.value='';harga.value='';return}
@@ -54,7 +66,45 @@ let ket=d.b===null?'<span class="kuning">Belum Diinput</span>':'Terjual '+d.j;
 isi.innerHTML+=`<tr><td>${d.toko||'-'}</td><td>${d.n}</td><td>${d.a}</td><td>${d.b===null?'-':d.b}</td><td>${ket}</td><td>${d.b===null?'-':rp(d.o)}</td><td><button class="hapus" onclick="hapus(${i})">🗑</button></td></tr>`});
 document.getElementById('total').innerText='Total Terjual: '+t;
 document.getElementById('duit').innerText='Total Omzet: '+rp(o);
-tampilRiwayat();simpan();
+tampilRiwayat();tampilRekap();simpan();
+}
+function dataRekap(){
+let perToko={},total=0,omzet=0,jmlReport=0,belum=0;
+hist.forEach(h=>{
+if(!h.tgl.startsWith(bulan.value))return;
+let ada=false;
+h.data.forEach(d=>{
+if(cariToko.value && !(d.toko||'').toLowerCase().includes(cariToko.value.toLowerCase()))return;
+ada=true;
+if(d.b===null){belum++;return}
+total+=d.j;omzet+=d.o;
+let k=d.toko||'-';
+if(!perToko[k])perToko[k]={j:0,o:0};
+perToko[k].j+=d.j;perToko[k].o+=d.o;
+});
+if(ada)jmlReport++;
+});
+return{perToko,total,omzet,jmlReport,belum};
+}
+function tampilRekap(){
+let r=dataRekap();
+let baris=Object.keys(r.perToko).map(k=>`<tr><td>${k}</td><td>${r.perToko[k].j}</td><td>${rp(r.perToko[k].o)}</td></tr>`).join('');
+rekap.innerHTML=`
+<p>Jumlah Report: <b>${r.jmlReport}</b></p>
+<p>Total Terjual: <b>${r.total}</b></p>
+<p>Total Omzet: <b>${rp(r.omzet)}</b></p>
+<p>Belum Diinput: <b class="kuning">${r.belum} barang</b></p>
+<table><tr><th>Toko</th><th>Terjual</th><th>Omzet</th></tr>${baris||'<tr><td colspan="3">Tidak ada data</td></tr>'}</table>`;
+}
+function kirimRekap(){
+let r=dataRekap();
+let txt='📊 *REKAP BULANAN*\nBulan: '+bulan.value+'\n';
+if(cariToko.value)txt+='Filter Toko: '+cariToko.value+'\n';
+txt+='\n';
+Object.keys(r.perToko).forEach((k,i)=>txt+=`${i+1}. ${k}\nTerjual: ${r.perToko[k].j}\nOmzet: ${rp(r.perToko[k].o)}\n\n`);
+txt+='Jumlah Report: '+r.jmlReport+'\n*Total Terjual: '+r.total+'*\n*Total Omzet: '+rp(r.omzet)+'*';
+if(r.belum)txt+='\nBelum Diinput: '+r.belum+' barang';
+window.open('https://wa.me/?text='+encodeURIComponent(txt));
 }
 function tampilRiwayat(){
 riwayat.innerHTML=hist.length?'':'<p style="text-align:center">Belum ada riwayat</p>';
@@ -75,7 +125,7 @@ function hapusRiwayat(i){if(confirm('Hapus riwayat ini?')){hist.splice(i,1);tamp
 function reset(){
 if(!data.length){alert('Report masih kosong bree');return}
 if(confirm('Simpan report ini ke riwayat?')){
-hist.push({tgl:tgl.value,sales:sales.value,data:[...data]});
+hist.push({tgl:tgl.value,sales:sales.value,data:[STRIPPED]
 data=[];toko.value='';tgl.value=new Date().toISOString().slice(0,10);tampil();
 alert('Kesimpan di riwayat ✅')}
 }
