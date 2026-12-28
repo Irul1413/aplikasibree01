@@ -252,7 +252,55 @@ function downloadExcel(){
   a.click();
   alert("Ke-download bree");
 }
+  function downloadExcel2(){
+  var rows = ambilRekap();
+  if(rows.length === 0){ alert("Tidak ada data bree"); return; }
+  var isi = "<table border='1'>";
+  isi += "<tr><th>Tanggal</th><th>Sales</th><th>Toko</th><th>Produk</th><th>Awal</th><th>Terjual</th><th>Akhir</th><th>Harga</th><th>Omzet</th></tr>";
+  var totalJ = 0, totalO = 0;
+  for(var i=0;i<rows.length;i++){
+    var d = rows[i].d;
+    isi += "<tr><td>"+rows[i].tgl+"</td><td>"+(rows[i].sales||"")+"</td>";
+    isi += "<td>"+(d.toko||"-")+"</td><td>"+d.n+"</td><td>"+d.a+"</td>";
+    isi += "<td>"+(d.j===null?"Belum Diinput":d.j)+"</td>";
+    isi += "<td>"+(d.b===null?"":d.b)+"</td><td>"+(d.h||0)+"</td>";
+    isi += "<td>"+(d.j===null?"":d.o)+"</td></tr>";
+    if(d.j !== null){ totalJ += d.j; totalO += d.o; }
+  }
+  isi += "<tr><td></td><td></td><td></td><td></td><td>TOTAL</td><td>"+totalJ+"</td><td></td><td></td><td>"+totalO+"</td></tr>";
+  isi += "</table>";
+  var blob = new Blob([isi], {type:"application/vnd.ms-excel"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "rekap.xls";
+  a.click();
+  alert("Ke-download bree");
+  }
 tampil();
 </script>
 </body>
+  function downloadExcel2(){
+  var rows = ambilRekap();
+  if(rows.length === 0){ alert("Tidak ada data bree"); return; }
+  var isi = "<table border='1'>";
+  isi += "<tr><th>Tanggal</th><th>Sales</th><th>Toko</th><th>Produk</th><th>Awal</th><th>Terjual</th><th>Akhir</th><th>Harga</th><th>Omzet</th></tr>";
+  var totalJ = 0, totalO = 0;
+  for(var i=0;i<rows.length;i++){
+    var d = rows[i].d;
+    isi += "<tr><td>"+rows[i].tgl+"</td><td>"+(rows[i].sales||"")+"</td>";
+    isi += "<td>"+(d.toko||"-")+"</td><td>"+d.n+"</td><td>"+d.a+"</td>";
+    isi += "<td>"+(d.j===null?"Belum Diinput":d.j)+"</td>";
+    isi += "<td>"+(d.b===null?"":d.b)+"</td><td>"+(d.h||0)+"</td>";
+    isi += "<td>"+(d.j===null?"":d.o)+"</td></tr>";
+    if(d.j !== null){ totalJ += d.j; totalO += d.o; }
+  }
+  isi += "<tr><td></td><td></td><td></td><td></td><td>TOTAL</td><td>"+totalJ+"</td><td></td><td></td><td>"+totalO+"</td></tr>";
+  isi += "</table>";
+  var blob = new Blob([isi], {type:"application/vnd.ms-excel"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "rekap.xls";
+  a.click();
+  alert("Ke-download bree");
+}
 </html>
