@@ -4,20 +4,23 @@
 <title>Report Sales</title>
 <style>
 body{font-family:sans-serif;background:#111;color:#fff;padding:20px;margin:0}
-h1{text-align:center}input,button,select{width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;font-size:16px;box-sizing:border-box}
+h1,h2{text-align:center}input,button,select{width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;font-size:16px;box-sizing:border-box}
 button{background:#22c55e;color:#fff;font-weight:bold}.biru{background:#2563eb}.merah{background:#dc2626}
 table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px}
 td,th{border:1px solid #444;padding:7px;text-align:center}
 .hapus{background:#dc2626;padding:6px;margin:0;width:auto}
 .kuning{color:#facc15;font-weight:bold}
+details{background:#222;padding:12px;border-radius:10px;margin:8px 0}
+summary{font-weight:bold}
 </style></head><body>
 <h1>📋 Report Sales</h1>
 <input id="sales" placeholder="Nama sales" oninput="simpan()">
 <input id="tgl" type="date" onchange="simpan()">
 <hr>
+<input id="toko" placeholder="Nama toko / outlet">
 <select id="pilih" onchange="ganti()">
 <option value="">-- Pilih Barang --</option>
-<option value="Lemineral Galon 15lt|">Lemineral Galon 15lt</option>
+<option value="Lemineral Galon 15lt|20000">Lemineral Galon 15lt - Rp20.000</option>
 <option value="lain">Lainnya (ketik sendiri)</option>
 </select>
 <input id="nama" placeholder="Nama barang">
@@ -25,13 +28,16 @@ td,th{border:1px solid #444;padding:7px;text-align:center}
 <input id="akhir" type="number" placeholder="Stok akhir (boleh kosong)">
 <input id="harga" type="number" placeholder="Harga per barang (Rp)">
 <button onclick="tambah()">+ Tambah Barang</button>
-<table><tr><th>Barang</th><th>Awal</th><th>Akhir</th><th>Keterangan</th><th>Omzet</th><th></th></tr><tbody id="isi"></tbody></table>
+<table><tr><th>Toko</th><th>Barang</th><th>Awal</th><th>Akhir</th><th>Keterangan</th><th>Omzet</th><th></th></tr><tbody id="isi"></tbody></table>
 <h3 id="total">Total Terjual: 0</h3>
 <h3 id="duit">Total Omzet: Rp0</h3>
 <button class="biru" onclick="kirim()">Kirim Report ke WhatsApp</button>
-<button class="merah" onclick="reset()">Reset Report Baru</button>
+<button class="merah" onclick="reset()">Simpan ke Riwayat & Report Baru</button>
+<h2>🗂 Riwayat Report</h2>
+<div id="riwayat"></div>
 <script>
 let data=JSON.parse(localStorage.data||'[]');
+let hist=JSON.parse(localStorage.hist||'[]');
 sales.value=localStorage.sales||'';
 tgl.value=localStorage.tgl||new Date().toISOString().slice(0,10);
 let rp=n=>'Rp'+n.toLocaleString('id-ID');
@@ -39,35 +45,48 @@ function ganti(){
 if(pilih.value=='lain'||pilih.value==''){nama.value='';harga.value='';return}
 let p=pilih.value.split('|');nama.value=p[0];harga.value=p[1];
 }
-function simpan(){localStorage.data=JSON.stringify(data);localStorage.sales=sales.value;localStorage.tgl=tgl.value}
+function simpan(){localStorage.data=JSON.stringify(data);localStorage.hist=JSON.stringify(hist);localStorage.sales=sales.value;localStorage.tgl=tgl.value}
+function hitung(d){let t=0,o=0;d.forEach(x=>{if(x.b!==null){t+=x.j;o+=x.o}});return[t,o]}
 function tampil(){
-let total=0,omzet=0;isi.innerHTML='';
+let[t,o]=hitung(data);isi.innerHTML='';
 data.forEach((d,i)=>{
-let ket,akhirTampil,omzetTampil;
-if(d.b===null){ket='<span class="kuning">Belum Diinput</span>';akhirTampil='-';omzetTampil='-'}
-else{total+=d.j;omzet+=d.o;ket='Terjual '+d.j;akhirTampil=d.b;omzetTampil=rp(d.o)}
-isi.innerHTML+=`<tr><td>${d.n}</td><td>${d.a}</td><td>${akhirTampil}</td><td>${ket}</td><td>${omzetTampil}</td><td><button class="hapus" onclick="hapus(${i})">🗑</button></td></tr>`});
-document.getElementById('total').innerText='Total Terjual: '+total;
-document.getElementById('duit').innerText='Total Omzet: '+rp(omzet);
-simpan();
+let ket=d.b===null?'<span class="kuning">Belum Diinput</span>':'Terjual '+d.j;
+isi.innerHTML+=`<tr><td>${d.toko||'-'}</td><td>${d.n}</td><td>${d.a}</td><td>${d.b===null?'-':d.b}</td><td>${ket}</td><td>${d.b===null?'-':rp(d.o)}</td><td><button class="hapus" onclick="hapus(${i})">🗑</button></td></tr>`});
+document.getElementById('total').innerText='Total Terjual: '+t;
+document.getElementById('duit').innerText='Total Omzet: '+rp(o);
+tampilRiwayat();simpan();
+}
+function tampilRiwayat(){
+riwayat.innerHTML=hist.length?'':'<p style="text-align:center">Belum ada riwayat</p>';
+hist.slice().reverse().forEach((h,ri)=>{
+let i=hist.length-1-ri;let[t,o]=hitung(h.data);
+let detail=h.data.map((d,x)=>`${x+1}. ${d.toko||'-'} - ${d.n}<br>Awal: ${d.a} | Akhir: ${d.b===null?'Belum Diinput':d.b} | ${d.b===null?'Belum Diinput':'Terjual '+d.j+' = '+rp(d.o)}`).join('<br><br>');
+riwayat.innerHTML+=`<details><summary>${h.tgl} - ${h.sales||'-'}<br>Terjual: ${t} | Omzet: ${rp(o)}</summary><br>${detail}<br><br><button class="merah" onclick="hapusRiwayat(${i})">Hapus Riwayat Ini</button></details>`});
 }
 function tambah(){
 let n=nama.value||'Barang',a=+awal.value,h=+harga.value;
 let b=akhir.value==='' ? null : +akhir.value;
 let j=b===null ? 0 : a-b;
-data.push({n,a,b,h,j,o:j*h});tampil();
+data.push({toko:toko.value,n,a,b,h,j,o:j*h});tampil();
 nama.value=awal.value=akhir.value=harga.value='';pilih.value='';
 }
 function hapus(i){data.splice(i,1);tampil()}
-function reset(){if(confirm('Hapus semua report?')){data=[];tgl.value=new Date().toISOString().slice(0,10);tampil()}}
+function hapusRiwayat(i){if(confirm('Hapus riwayat ini?')){hist.splice(i,1);tampil()}}
+function reset(){
+if(!data.length){alert('Report masih kosong bree');return}
+if(confirm('Simpan report ini ke riwayat?')){
+hist.push({tgl:tgl.value,sales:sales.value,data:data});
+data=[];toko.value='';tgl.value=new Date().toISOString().slice(0,10);tampil();
+alert('Kesimpan di riwayat ✅')}
+}
 function kirim(){
-let total=0,omzet=0;
-let t='📋 *REPORT SALES*\nSales: '+(sales.value||'-')+'\nTanggal: '+tgl.value+'\n\n';
+let[t,o]=hitung(data);
+let txt='📋 *REPORT SALES*\nSales: '+(sales.value||'-')+'\nTanggal: '+tgl.value+'\n\n';
 data.forEach((d,i)=>{
-if(d.b===null){t+=`${i+1}. ${d.n}\nStok Awal: ${d.a}\nStok Akhir: Belum Diinput\nKeterangan: Belum Diinput\n\n`}
-else{total+=d.j;omzet+=d.o;t+=`${i+1}. ${d.n}\nStok Awal: ${d.a}\nStok Akhir: ${d.b}\nPenjualan: ${d.j} x ${rp(d.h)} = ${rp(d.o)}\n\n`}});
-t+='*Total Terjual: '+total+'*\n*Total Omzet: '+rp(omzet)+'*';
-window.open('https://wa.me/?text='+encodeURIComponent(t));
+txt+=`${i+1}. ${d.toko||'-'} - ${d.n}\nStok Awal: ${d.a}\n`;
+txt+=d.b===null?'Stok Akhir: Belum Diinput\nKeterangan: Belum Diinput\n\n':`Stok Akhir: ${d.b}\nPenjualan: ${d.j} x ${rp(d.h)} = ${rp(d.o)}\n\n`});
+txt+='*Total Terjual: '+t+'*\n*Total Omzet: '+rp(o)+'*';
+window.open('https://wa.me/?text='+encodeURIComponent(txt));
 }
 tampil();
 </script></body></html>
