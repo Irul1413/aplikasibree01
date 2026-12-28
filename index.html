@@ -1,17 +1,35 @@
 <!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aplikasi Bree</title>
+<html lang="id"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report Sales</title>
 <style>
-body{font-family:sans-serif;text-align:center;padding:50px 20px;background:#111;color:#fff}
-button{padding:15px 30px;font-size:18px;border:0;border-radius:12px;background:#22c55e;color:#fff}
-</style>
-</head>
-<body>
-<h1>Halo Bree! 👋</h1>
-<p>Aplikasi pertamaku udah jadi.</p>
-<button onclick="alert('Mantap bree!')">Pencet Aku</button>
-</body>
-</html>
+body{font-family:sans-serif;background:#111;color:#fff;padding:20px;margin:0}
+h1{text-align:center}input,button{width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;font-size:16px;box-sizing:border-box}
+button{background:#22c55e;color:#fff;font-weight:bold}.biru{background:#2563eb}
+table{width:100%;border-collapse:collapse;margin-top:15px;font-size:14px}
+td,th{border:1px solid #444;padding:8px;text-align:center}
+</style></head><body>
+<h1>📋 Report Sales</h1>
+<input id="nama" placeholder="Nama barang">
+<input id="awal" type="number" placeholder="Stok awal">
+<input id="akhir" type="number" placeholder="Stok akhir">
+<button onclick="tambah()">+ Tambah Barang</button>
+<table><tr><th>Barang</th><th>Awal</th><th>Akhir</th><th>Terjual</th></tr><tbody id="isi"></tbody></table>
+<h3 id="total">Total Terjual: 0</h3>
+<button class="biru" onclick="kirim()">Kirim Report ke WhatsApp</button>
+<script>
+let data=[],total=0;
+function tambah(){
+let n=nama.value||'Barang',a=+awal.value,b=+akhir.value,j=a-b;
+data.push({n,a,b,j});total+=j;
+isi.innerHTML+=`<tr><td>${n}</td><td>${a}</td><td>${b}</td><td><b>${j}</b></td></tr>`;
+document.getElementById('total').innerText='Total Terjual: '+total;
+nama.value=awal.value=akhir.value='';
+}
+function kirim(){
+let t='📋 *REPORT SALES*\n\n';
+data.forEach((d,i)=>t+=`${i+1}. ${d.n}\nStok Awal: ${d.a}\nStok Akhir: ${d.b}\nPenjualan: ${d.j}\n\n`);
+t+='*Total Terjual: '+total+'*';
+window.open('https://wa.me/?text='+encodeURIComponent(t));
+}
+</script></body></html>
