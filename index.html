@@ -3,7 +3,7 @@
 <title>Report Sales</title><style>
 body{font-family:sans-serif;background:#111;color:#fff;padding:20px;margin:0}
 h1,h2{text-align:center}input,button,select{width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;font-size:16px;box-sizing:border-box}
-button{background:#22c55e;color:#fff;font-weight:bold}.biru{background:#2563eb}.merah{background:#dc2626}.ungu{background:#7c3aed}
+button{background:#22c55e;color:#fff;font-weight:bold}.biru{background:#2563eb}.merah{background:#dc2626}.ungu{background:#7c3aed}.abu{background:#444}
 table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}td,th{border:1px solid #444;padding:6px;text-align:center}
 .hapus{background:#dc2626;padding:6px;margin:0;width:auto}.kuning{color:#facc15;font-weight:bold}
 details,.kotak{background:#222;padding:12px;border-radius:10px;margin:8px 0}summary{font-weight:bold}
@@ -26,7 +26,11 @@ details,.kotak{background:#222;padding:12px;border-radius:10px;margin:8px 0}summ
 <button class="biru" onclick="kirim()">Kirim Report ke WhatsApp</button>
 <button class="merah" onclick="reset()">Simpan ke Riwayat dan Report Baru</button>
 <h2>Rekap Bulanan</h2><div class="kotak">
+<label>Filter Bulan:</label>
 <input id="bl" type="month" onchange="rekap()">
+<label>Filter Tanggal (boleh kosong):</label>
+<input id="ft" type="date" onchange="rekap()">
+<button class="abu" onclick="E('ft').value='';rekap()">Hapus Filter Tanggal</button>
 <input id="ct" placeholder="Filter nama toko (boleh kosong)" oninput="rekap()">
 <input id="cp" placeholder="Filter nama produk (boleh kosong)" oninput="rekap()">
 <div id="rk"></div>
@@ -81,7 +85,10 @@ return '<details><summary>'+h.tgl+' - '+(h.sales||'-')+'<br>Terjual: '+x[0]+' | 
 }).join('')}
 function dataRekap(){let grup={};let t=0,o=0,jml=0,b=0;
 let c=E('ct').value.toLowerCase();let f=E('cp').value.toLowerCase();
-hist.forEach(h=>{if(!h.tgl.startsWith(E('bl').value))return;let ada=0;
+hist.forEach(h=>{
+if(E('ft').value){if(h.tgl!==E('ft').value)return}
+else if(!h.tgl.startsWith(E('bl').value))return;
+let ada=0;
 h.data.forEach(d=>{
 if(c&&!(d.toko||'').toLowerCase().includes(c))return;
 if(f&&!(d.n||'').toLowerCase().includes(f))return;
@@ -104,7 +111,8 @@ html+='<tr><td>'+(d.toko||'-')+'</td><td>'+d.n+'</td><td>'+d.a+'</td><td>'+(blm(
 html+='</table>'});
 E('rk').innerHTML=html}
 function kirimRekap(){let r=dataRekap();
-let x='REKAP BULANAN DETAIL\nBulan: '+E('bl').value+'\n';
+let x='REKAP DETAIL\n';
+x+=E('ft').value?'Tanggal: '+E('ft').value+'\n':'Bulan: '+E('bl').value+'\n';
 if(E('ct').value)x+='Filter Toko: '+E('ct').value+'\n';
 if(E('cp').value)x+='Filter Produk: '+E('cp').value+'\n';
 x+='\n';
