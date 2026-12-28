@@ -6,30 +6,38 @@
 body{font-family:sans-serif;background:#111;color:#fff;padding:20px;margin:0}
 h1{text-align:center}input,button{width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;font-size:16px;box-sizing:border-box}
 button{background:#22c55e;color:#fff;font-weight:bold}.biru{background:#2563eb}
-table{width:100%;border-collapse:collapse;margin-top:15px;font-size:14px}
-td,th{border:1px solid #444;padding:8px;text-align:center}
+table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px}
+td,th{border:1px solid #444;padding:7px;text-align:center}
 </style></head><body>
 <h1>📋 Report Sales</h1>
+<input id="sales" placeholder="Nama sales">
+<input id="tgl" type="date">
+<hr>
 <input id="nama" placeholder="Nama barang">
 <input id="awal" type="number" placeholder="Stok awal">
 <input id="akhir" type="number" placeholder="Stok akhir">
+<input id="harga" type="number" placeholder="Harga per barang (Rp)">
 <button onclick="tambah()">+ Tambah Barang</button>
-<table><tr><th>Barang</th><th>Awal</th><th>Akhir</th><th>Terjual</th></tr><tbody id="isi"></tbody></table>
+<table><tr><th>Barang</th><th>Awal</th><th>Akhir</th><th>Terjual</th><th>Omzet</th></tr><tbody id="isi"></tbody></table>
 <h3 id="total">Total Terjual: 0</h3>
+<h3 id="duit">Total Omzet: Rp0</h3>
 <button class="biru" onclick="kirim()">Kirim Report ke WhatsApp</button>
 <script>
-let data=[],total=0;
+tgl.value=new Date().toISOString().slice(0,10);
+let data=[],total=0,omzet=0;
+let rp=n=>'Rp'+n.toLocaleString('id-ID');
 function tambah(){
-let n=nama.value||'Barang',a=+awal.value,b=+akhir.value,j=a-b;
-data.push({n,a,b,j});total+=j;
-isi.innerHTML+=`<tr><td>${n}</td><td>${a}</td><td>${b}</td><td><b>${j}</b></td></tr>`;
+let n=nama.value||'Barang',a=+awal.value,b=+akhir.value,h=+harga.value,j=a-b,o=j*h;
+data.push({n,a,b,h,j,o});total+=j;omzet+=o;
+isi.innerHTML+=`<tr><td>${n}</td><td>${a}</td><td>${b}</td><td><b>${j}</b></td><td>${rp(o)}</td></tr>`;
 document.getElementById('total').innerText='Total Terjual: '+total;
-nama.value=awal.value=akhir.value='';
+document.getElementById('duit').innerText='Total Omzet: '+rp(omzet);
+nama.value=awal.value=akhir.value=harga.value='';
 }
 function kirim(){
-let t='📋 *REPORT SALES*\n\n';
-data.forEach((d,i)=>t+=`${i+1}. ${d.n}\nStok Awal: ${d.a}\nStok Akhir: ${d.b}\nPenjualan: ${d.j}\n\n`);
-t+='*Total Terjual: '+total+'*';
+let t='📋 *REPORT SALES*\nSales: '+(sales.value||'-')+'\nTanggal: '+tgl.value+'\n\n';
+data.forEach((d,i)=>t+=`${i+1}. ${d.n}\nStok Awal: ${d.a}\nStok Akhir: ${d.b}\nPenjualan: ${d.j} x ${rp(d.h)} = ${rp(d.o)}\n\n`);
+t+='*Total Terjual: '+total+'*\n*Total Omzet: '+rp(omzet)+'*';
 window.open('https://wa.me/?text='+encodeURIComponent(t));
 }
 </script></body></html>
