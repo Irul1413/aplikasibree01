@@ -27,6 +27,7 @@ details,.kotak{background:#222;padding:12px;border-radius:10px;margin:8px 0}summ
 <h2>Rekap Bulanan</h2><div class="kotak">
 <input id="bl" type="month" onchange="rekap()">
 <input id="ct" placeholder="Filter nama toko (boleh kosong)" oninput="rekap()">
+<input id="cp" placeholder="Filter nama produk (boleh kosong)" oninput="rekap()">
 <div id="rk"></div>
 <button class="ungu" onclick="kirimRekap()">Kirim Rekap ke WhatsApp</button></div>
 <h2>Riwayat Report</h2><div id="rw"></div>
@@ -45,7 +46,7 @@ function tampil(){let h=hitung(data);
 E('isi').innerHTML=data.map((d,i)=>'<tr><td>'+(d.toko||'-')+'</td><td>'+d.n+'</td><td>'+d.a+'</td><td>'+(d.b??'-')+'</td><td>'+(blm(d)?'<span class=kuning>Belum Diinput</span>':'Terjual '+d.j)+'</td><td>'+(blm(d)?'-':rp(d.o))+'</td><td><button class=hapus onclick="data.splice('+i+',1);tampil()">X</button></td></tr>').join('');
 E('tt').innerText='Total Terjual: '+h[0];E('to').innerText='Total Omzet: '+rp(h[1]);riwayat();rekap();simpan()}
 function tambah(){let j=E('tj').value===''?null:+E('tj').value;let h=+E('hg').value||0;
-let d={};d.toko=E('tk').value;d.n=E('nm').value||'Barang';d.a=+E('aw').value||0;
+let d={};d.toko=E('tk').value.trim();d.n=(E('nm').value||'Barang').trim();d.a=+E('aw').value||0;
 d.b=E('ak').value===''?null:+E('ak').value;d.h=h;d.j=j;d.o=j==null?0:j*h;
 data.push(d);tampil();
 ['nm','aw','tj','ak','hg','pl'].forEach(id=>E(id).value='')}
@@ -77,21 +78,30 @@ let i=hist.length-1-r;let x=hitung(h.data);
 let isi=h.data.map((d,k)=>(k+1)+'. '+(d.toko||'-')+' - '+d.n+'<br>Awal: '+d.a+' | Akhir: '+(d.b??'-')+' | '+(blm(d)?'Belum Diinput':'Terjual '+d.j+' = '+rp(d.o))).join('<br><br>');
 return '<details><summary>'+h.tgl+' - '+(h.sales||'-')+'<br>Terjual: '+x[0]+' | Omzet: '+rp(x[1])+'</summary><br>'+isi+'<br><br><button class=biru onclick="kirimRw('+i+')">Kirim Riwayat ke WhatsApp</button><button class=merah onclick="hapusRw('+i+')">Hapus Riwayat Ini</button></details>';
 }).join('')}
-function dataRekap(){let p={};let t=0,o=0,jml=0,b=0;let c=E('ct').value.toLowerCase();
+function dataRekap(){let p={};let t=0,o=0,jml=0,b=0;
+let c=E('ct').value.toLowerCase();let f=E('cp').value.toLowerCase();
 hist.forEach(h=>{if(!h.tgl.startsWith(E('bl').value))return;let ada=0;
-h.data.forEach(d=>{if(c&&!(d.toko||'').toLowerCase().includes(c))return;ada=1;
+h.data.forEach(d=>{
+if(c&&!(d.toko||'').toLowerCase().includes(c))return;
+if(f&&!(d.n||'').toLowerCase().includes(f))return;
+ada=1;
 if(blm(d)){b++;return}
-t+=d.j;o+=d.o;let k=d.toko||'-';if(!p[k])p[k]={j:0,o:0};p[k].j+=d.j;p[k].o+=d.o});
+t+=d.j;o+=d.o;
+let toko=(d.toko||'-').trim();let produk=(d.n||'-').trim();
+let k=toko+'|'+produk;
+if(!p[k]){p[k]={};p[k].toko=toko;p[k].produk=produk;p[k].j=0;p[k].o=0}
+p[k].j+=d.j;p[k].o+=d.o});
 if(ada)jml++});
 let r={};r.p=p;r.t=t;r.o=o;r.jml=jml;r.b=b;return r}
 function rekap(){let r=dataRekap();
-let baris=Object.keys(r.p).map(k=>'<tr><td>'+k+'</td><td>'+r.p[k].j+'</td><td>'+rp(r.p[k].o)+'</td></tr>').join('');
-E('rk').innerHTML='<p>Jumlah Report: <b>'+r.jml+'</b></p><p>Total Terjual: <b>'+r.t+'</b></p><p>Total Omzet: <b>'+rp(r.o)+'</b></p><p>Belum Diinput: <b class=kuning>'+r.b+' barang</b></p><table><tr><th>Toko</th><th>Terjual</th><th>Omzet</th></tr>'+(baris||'<tr><td colspan=3>Tidak ada data</td></tr>')+'</table>'}
+let baris=Object.keys(r.p).map(k=>{let v=r.p[k];return '<tr><td>'+v.toko+'</td><td>'+v.produk+'</td><td>'+v.j+'</td><td>'+rp(v.o)+'</td></tr>'}).join('');
+E('rk').innerHTML='<p>Jumlah Report: <b>'+r.jml+'</b></p><p>Total Terjual: <b>'+r.t+'</b></p><p>Total Omzet: <b>'+rp(r.o)+'</b></p><p>Belum Diinput: <b class=kuning>'+r.b+' barang</b></p><table><tr><th>Toko</th><th>Produk</th><th>Terjual</th><th>Omzet</th></tr>'+(baris||'<tr><td colspan=4>Tidak ada data</td></tr>')+'</table>'}
 function kirimRekap(){let r=dataRekap();
 let x='REKAP BULANAN\nBulan: '+E('bl').value+'\n';
 if(E('ct').value)x+='Filter Toko: '+E('ct').value+'\n';
+if(E('cp').value)x+='Filter Produk: '+E('cp').value+'\n';
 x+='\n';
-Object.keys(r.p).forEach((k,i)=>{x+=(i+1)+'. '+k+'\nTerjual: '+r.p[k].j+'\nOmzet: '+rp(r.p[k].o)+'\n\n'});
+Object.keys(r.p).forEach((k,i)=>{let v=r.p[k];x+=(i+1)+'. '+v.toko+' - '+v.produk+'\nTerjual: '+v.j+'\nOmzet: '+rp(v.o)+'\n\n'});
 x+='Jumlah Report: '+r.jml+'\nTotal Terjual: '+r.t+'\nTotal Omzet: '+rp(r.o);
 if(r.b)x+='\nBelum Diinput: '+r.b+' barang';
 wa(x)}
