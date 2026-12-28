@@ -1,35 +1,26 @@
 <!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Report Sales</title><style>
-body{font-family:sans-serif;background:#111;color:#fff;padding:20px;margin:0}
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Report Sales</title>
+<style>body{font-family:sans-serif;background:#111;color:#fff;padding:20px;margin:0}
 h1,h2{text-align:center}input,button,select{width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;font-size:16px;box-sizing:border-box}
 button{background:#22c55e;color:#fff;font-weight:bold}.biru{background:#2563eb}.merah{background:#dc2626}.ungu{background:#7c3aed}.abu{background:#444}.oranye{background:#ea580c}
 table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}td,th{border:1px solid #444;padding:6px;text-align:center}
 .hapus{background:#dc2626;padding:6px;margin:0;width:auto}.kuning{color:#facc15;font-weight:bold}
-details,.kotak{background:#222;padding:12px;border-radius:10px;margin:8px 0}summary{font-weight:bold}
-.tgl{background:#333;padding:10px;border-radius:8px;margin-top:15px;font-weight:bold}
-</style></head><body>
+details,.kotak{background:#222;padding:12px;border-radius:10px;margin:8px 0}.tgl{background:#333;padding:10px;border-radius:8px;margin-top:15px;font-weight:bold}</style></head><body>
 <h1>Report Sales</h1>
 <input id="s" placeholder="Nama sales"><input id="tg" type="date"><hr>
 <input id="tk" placeholder="Nama toko / outlet">
-<select id="pl"><option value="">-- Pilih Barang --</option>
-<option value="Lemineral Galon 15lt|20000">Lemineral Galon 15lt - Rp20.000</option>
-<option value="lain">Lainnya (ketik sendiri)</option></select>
-<input id="nm" placeholder="Nama barang">
-<input id="aw" type="number" placeholder="Stok awal">
-<input id="tj" type="number" placeholder="Terjual (boleh kosong)">
-<input id="ak" type="number" placeholder="Stok akhir (boleh kosong)">
+<select id="pl"><option value="">-- Pilih Barang --</option><option value="Lemineral Galon 15lt|20000">Lemineral Galon 15lt - Rp20.000</option><option value="lain">Lainnya (ketik sendiri)</option></select>
+<input id="nm" placeholder="Nama barang"><input id="aw" type="number" placeholder="Stok awal">
+<input id="tj" type="number" placeholder="Terjual (boleh kosong)"><input id="ak" type="number" placeholder="Stok akhir (boleh kosong)">
 <input id="hg" type="number" placeholder="Harga per barang (Rp)">
 <button onclick="tambah()">+ Tambah Barang</button>
 <table><tr><th>Toko</th><th>Barang</th><th>Awal</th><th>Akhir</th><th>Keterangan</th><th>Omzet</th><th></th></tr><tbody id="isi"></tbody></table>
-<h3 id="tt">Total Terjual: 0</h3><h3 id="to">Total Omzet: Rp0</h3>
+<h3 id="tt"></h3><h3 id="to"></h3>
 <button class="biru" onclick="kirim()">Kirim Report ke WhatsApp</button>
 <button class="merah" onclick="reset()">Simpan ke Riwayat dan Report Baru</button>
 <h2>Rekap Bulanan</h2><div class="kotak">
-<label>Filter Bulan:</label>
-<input id="bl" type="month" onchange="rekap()">
-<label>Filter Tanggal (boleh kosong):</label>
-<input id="ft" type="date" onchange="rekap()">
+<label>Filter Bulan:</label><input id="bl" type="month" onchange="rekap()">
+<label>Filter Tanggal (boleh kosong):</label><input id="ft" type="date" onchange="rekap()">
 <button class="abu" onclick="E('ft').value='';rekap()">Hapus Filter Tanggal</button>
 <input id="ct" placeholder="Filter nama toko (boleh kosong)" oninput="rekap()">
 <input id="cp" placeholder="Filter nama produk (boleh kosong)" oninput="rekap()">
@@ -40,21 +31,11 @@ details,.kotak{background:#222;padding:12px;border-radius:10px;margin:8px 0}summ
 <script>
 let E=id=>document.getElementById(id),rp=n=>'Rp'+(+n||0).toLocaleString('id-ID');
 let data=JSON.parse(localStorage.data||'[]'),hist=JSON.parse(localStorage.hist||'[]');
-E('s').value=localStorage.sales||'';
-E('tg').value=localStorage.tgl||new Date().toISOString().slice(0,10);
-E('bl').value=new Date().toISOString().slice(0,7);
-let blm=d=>d.j==null;
-let hitung=d=>d.reduce((a,x)=>blm(x)?a:[a[0]+x.j,a[1]+x.o],[0,0]);
+E('s').value=localStorage.sales||'';E('tg').value=localStorage.tgl||new Date().toISOString().slice(0,10);E('bl').value=new Date().toISOString().slice(0,7);
+let blm=d=>d.j==null,hitung=d=>d.reduce((a,x)=>blm(x)?a:[a[0]+x.j,a[1]+x.o],[0,0]);
+let wa=t=>window.open('https://wa.me/?text='+encodeURIComponent(t));
 function simpan(){localStorage.data=JSON.stringify(data);localStorage.hist=JSON.stringify(hist);localStorage.sales=E('s').value;localStorage.tgl=E('tg').value}
 E('pl').onchange=()=>{let p=E('pl').value.split('|');E('nm').value=p[1]?p[0]:'';E('hg').value=p[1]||''};
 E('s').oninput=simpan;E('tg').onchange=simpan;
 function tampil(){let h=hitung(data);
-E('isi').innerHTML=data.map((d,i)=>'<tr><td>'+(d.toko||'-')+'</td><td>'+d.n+'</td><td>'+d.a+'</td><td>'+(d.b??'-')+'</td><td>'+(blm(d)?'<span class=kuning>Belum Diinput</span>':'Terjual '+d.j)+'</td><td>'+(blm(d)?'-':rp(d.o))+'</td><td><button class=hapus onclick="data.splice('+i+',1);tampil()">X</button></td></tr>').join('');
-E('tt').innerText='Total Terjual: '+h[0];E('to').innerText='Total Omzet: '+rp(h[1]);riwayat();rekap();simpan()}
-function tambah(){let j=E('tj').value===''?null:+E('tj').value;let h=+E('hg').value||0;
-let d={};d.toko=E('tk').value.trim();d.n=(E('nm').value||'Barang').trim();d.a=+E('aw').value||0;
-d.b=E('ak').value===''?null:+E('ak').value;d.h=h;d.j=j;d.o=j==null?0:j*h;
-data.push(d);tampil();
-['nm','aw','tj','ak','hg','pl'].forEach(id=>E(id).value='')}
-function teks(s,t,d){let h=hitung(d);let x='REPORT SALES\nSales: '+(s||'-')+'\nTanggal: '+t+'\n\n';
-d.forEach((v,i)=>{x+=(i+1)+'. '+(v.toko||'-')+' - '+v.n+'\nStok Awal: '+v.a+'\nStok
+E('isi').innerHTML=data.map((d,i)=>'<tr><td>'+(d.toko||'-')+'</td><td>'+d.n+'</td><td>'+d.a+'</td><td>'+(d.b??'-')+'</td><td>'+(
