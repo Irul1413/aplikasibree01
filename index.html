@@ -68,6 +68,7 @@ function simpanAbsen(tipe, lat, lng){
     toko: document.getElementById("aToko").value,
     tipe: tipe, lat: lat, lng: lng, foto: fotoAbsen
   });
+  if(window.kirimAbsen)kirimAbsen(data[0]);
   try{ localStorage.setItem("absenBree", JSON.stringify(data)); }
   catch(e){ alert("Penyimpanan penuh bree, download rekapnya dulu"); return; }
   tampilAbsen();
@@ -382,6 +383,13 @@ function downloadExcel(){
   }
 tampil();
 </script>
+  <script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,collection,addDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyB-1m1v8MvO0p7Qz5R2s9T4u6W8x0Y3a5B",authDomain:"aplikasibree01.firebaseapp.com",projectId:"aplikasibree01",storageBucket:"aplikasibree01.firebasestorage.app",messagingSenderId:"123456789012",appId:"1:123456789012:web:abcdef1234567890"});
+const db=getFirestore(app);
+window.kirimAbsen=async d=>{try{await addDoc(collection(db,"absen"),{...d,waktuServer:serverTimestamp()});console.log("Terkirim bree")}catch(e){console.error(e)}};
+  </script>
 </body>
   <!--function downloadExcel2(){
   var rows = ambilRekap();
