@@ -18,7 +18,90 @@ td,th{border:1px solid #444;padding:6px;text-align:center}
 </div>
 <div id="halAbsen" style="display:none">
 <h1>🕐 Absen In / Out</h1>
-<p style="text-align:center">Lagi dibikin bree</p>
+<label>Nama Sales</label>
+<input id="aNama" placeholder="Nama kamu">
+<label>Toko / Lokasi</label>
+<input id="aToko" placeholder="Nama toko">
+<label>Foto Selfie</label>
+<input type="file" id="aFoto" accept="image/*" capture="user" onchange="lihatFoto()">
+<img id="aPreview" style="max-width:100%;border-radius:12px;display:none">
+<button onclick="absen('IN')">🟢 ABSEN IN</button>
+<button class="m" onclick="absen('OUT')">🔴 ABSEN OUT</button>
+<button class="b" onclick="downloadAbsen()">⬇ Download Rekap Absen</button>
+<div id="riwayatAbsen"></div>
+<script>
+var fotoAbsen = "";
+function lihatFoto(){
+  var f = document.getElementById("aFoto").files[0];
+  if(!f) return;
+  var img = new Image();
+  img.onload = function(){
+    var c = document.createElement("canvas");
+    var s = Math.min(1, 400 / img.width);
+    c.width = img.width * s;
+    c.height = img.height * s;
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    fotoAbsen = c.toDataURL("image/jpeg", 0.7);
+    var p = document.getElementById("aPreview");
+    p.src = fotoAbsen;
+    p.style.display = "block";
+  };
+  img.src = URL.createObjectURL(f);
+}
+function absen(tipe){
+  if(!document.getElementById("aNama").value){ alert("Isi nama dulu bree"); return; }
+  if(!fotoAbsen){ alert("Foto selfie dulu bree"); return; }
+  alert("Ngambil lokasi GPS, tunggu ya bree");
+  navigator.geolocation.getCurrentPosition(
+    function(pos){ simpanAbsen(tipe, pos.coords.latitude, pos.coords.longitude); },
+    function(){ simpanAbsen(tipe, "", ""); },
+    {timeout:8000}
+  );
+}
+function simpanAbsen(tipe, lat, lng){
+  var data = JSON.parse(localStorage.getItem("absenBree") || "[]");
+  var now = new Date();
+  data.unshift({
+    tgl: now.toLocaleDateString("id-ID"),
+    jam: now.toLocaleTimeString("id-ID"),
+    nama: document.getElementById("aNama").value,
+    toko: document.getElementById("aToko").value,
+    tipe: tipe, lat: lat, lng: lng, foto: fotoAbsen
+  });
+  try{ localStorage.setItem("absenBree", JSON.stringify(data)); }
+  catch(e){ alert("Penyimpanan penuh bree, download rekapnya dulu"); return; }
+  tampilAbsen();
+  alert("Absen " + tipe + " ke-catet bree ✅");
+}
+function tampilAbsen(){
+  var data = JSON.parse(localStorage.getItem("absenBree") || "[]");
+  var h = "<h2>Riwayat Absen</h2>";
+  for(var i=0;i<data.length;i++){
+    var d = data[i];
+    h += "<div class='card'><b>" + d.tipe + "</b> - " + d.nama + "<br>";
+    h += d.tgl + " " + d.jam + "<br>Toko: " + (d.toko || "-") + "<br>";
+    if(d.lat) h += "<a href='https://maps.google.com/?q=" + d.lat + "," + d.lng + "' target='_blank'>📍 Lihat Lokasi</a><br>";
+    if(d.foto) h += "<img src='" + d.foto + "' style='width:100px;border-radius:8px'>";
+    h += "</div>";
+  }
+  document.getElementById("riwayatAbsen").innerHTML = h;
+}
+function downloadAbsen(){
+  var data = JSON.parse(localStorage.getItem("absenBree") || "[]");
+  if(data.length === 0){ alert("Belum ada absen bree"); return; }
+  var isi = "<table border='1'><tr><th>Tanggal</th><th>Jam</th><th>Nama</th><th>Toko</th><th>IN/OUT</th><th>Lokasi</th></tr>";
+  for(var i=0;i<data.length;i++){
+    var d = data[i];
+    isi += "<tr><td>" + d.tgl + "</td><td>" + d.jam + "</td><td>" + d.nama + "</td><td>" + (d.toko||"") + "</td><td>" + d.tipe + "</td><td>" + (d.lat ? d.lat + "," + d.lng : "") + "</td></tr>";
+  }
+  isi += "</table>";
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([isi], {type:"application/vnd.ms-excel"}));
+  a.download = "absen.xls";
+  a.click();
+}
+tampilAbsen();
+    </script>
 <button class="m" onclick="buka('halHome')">⬅ Kembali ke Home</button>
 </div>
 <div id="halReport" style="display:none">
