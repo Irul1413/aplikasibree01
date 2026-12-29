@@ -373,12 +373,32 @@ function downloadExcel(){
     if(d.j !== null){ totalJ += d.j; totalO += d.o; }
   }}}tampil();</script><script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getFirestore,collection,addDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,collection,addDoc,serverTimestamp,getDocs,query,orderBy,limit}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";;
 const app=initializeApp({apiKey:"AIzaSyDgN0bV0i2EyogzH-8Gscnzakbq0-zushw",authDomain:"aplikasibree.firebaseapp.com",projectId:"aplikasibree",storageBucket:"aplikasibree.firebasestorage.app",messagingSenderId:"72166625160",appId:"1:72166625160:web:ac36e2a62e36902dfa743d"});
 const db=getFirestore(app);
 window.kirimAbsen=async d=>{try{await addDoc(collection(db,"absen"),{...d,waktuServer:serverTimestamp()});alert("Kekirim ke Firebase bree")}catch(e){alert("Gagal Firebase: "+e.code+" "+e.message)}};
-alert("Firebase siap bree");
-</script>
+
+window.muatAdmin=async()=>{
+  const box=document.getElementById('adminBox');
+  box.innerHTML='Loading bree...';
+  try{
+    const q=query(collection(db,"absen"),orderBy("waktuServer","desc"),limit(50));
+    const snap=await getDocs(q);
+    if(snap.empty){box.innerHTML='Belum ada data bree';return;}
+    let h='';
+    snap.forEach(doc=>{
+      const d=doc.data();
+      const foto=d.foto?(d.foto.startsWith('data:')?d.foto:'data:image/jpeg;base64,'+d.foto):'';
+      h+=`<div style="display:flex;gap:12px;align-items:center;background:#fff;padding:10px;border-radius:12px;margin-bottom:8px">
+        <img src="${foto}" style="width:56px;height:56px;object-fit:cover;border-radius:10px">
+        <div><b>${d.nama||'-'}</b> ${d.tipe||''}<br>
+        <small>${d.tgl||''} • ${d.jam||''} • ${d.toko||''}</small><br>
+        <a href="https://maps.google.com/?q=${d.lat},${d.lng}" target="_blank"><small>📍 Lokasi</small></a></div>
+      </div>`;
+    });
+    box.innerHTML=h;
+  }catch(e){box.innerHTML='Gagal bree: '+e.message;}
+};</script>
 </script></body>
   <!--function downloadExcel2(){
   var rows = ambilRekap();
@@ -403,5 +423,6 @@ alert("Firebase siap bree");
   a.download = "rekap.xls";
   a.click();
   alert("Ke-download bree");
-}
---></html>
+}<button onclick="muatAdmin()" style="width:100%;padding:14px;margin-top:16px;background:#111;color:#fff;border:none;border-radius:12px;font-size:16px">📋 Admin - Lihat Semua Absen</button>
+<div id="adminBox" style="margin-top:12px"></div>
+</body>
