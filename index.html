@@ -389,8 +389,8 @@ import{getFirestore,collection,addDoc,serverTimestamp}from"https://www.gstatic.c
 //const app=initializeApp({apiKey:"AIzaSyB-1m1v8MvO0p7Qz5R2s9T4u6W8x0Y3a5B",authDomain:"aplikasibree01.firebaseapp.com",projectId:"aplikasibree01",storageBucket:"aplikasibree01.firebasestorage.app",messagingSenderId:"123456789012",appId:"1:123456789012:web:abcdef1234567890"});
 const app=initializeApp({apiKey:"AIzaSyDgN0bV0i2EyogzH-8Gscnzakbq0-zushw",authDomain:"aplikasibree.firebaseapp.com",projectId:"aplikasibree",storageBucket:"aplikasibree.firebasestorage.app",messagingSenderId:"72166625160",appId:"1:72166625160:web:ac36e2a62e36902dfa743d"});const db=getFirestore(app);
 const db=getFirestore(app);window.kirimAbsen=async d=>{try{await addDoc(collection(db,"absen"),{...d,waktuServer:serverTimestamp()});console.log("Terkirim bree")}catch(e){console.error(e)}};
-  </script>
-</body>
+  window.kirimAbsen=async d=>{try{await addDoc(collection(db,"absen"),{...d,waktuServer:serverTimestamp()});alert("Kekirim ke Firebase bree")}catch(e){alert("Gagal Firebase: "+e.message)}};</script>
+</script></body>
   <!--function downloadExcel2(){
   var rows = ambilRekap();
   if(rows.length === 0){ alert("Tidak ada data bree"); return; }
