@@ -11,7 +11,27 @@ button{background:#22c55e;color:#fff;font-weight:bold}
 table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
 td,th{border:1px solid #444;padding:6px;text-align:center}
 .kotak{background:#222;padding:12px;border-radius:10px;margin:8px 0}
-</style></head><body>
+</style></head><body><div id="halHome">
+<h1>🏠 Menu Utama</h1>
+<button onclick="buka('halReport')">📝 Report Sales</button>
+<button class="b" onclick="buka('halAbsen')">🕐 Absen In / Out</button>
+</div>
+<div id="halAbsen" style="display:none">
+<h1>🕐 Absen In / Out</h1>
+<p style="text-align:center">Lagi dibikin bree</p>
+<button class="m" onclick="buka('halHome')">⬅ Kembali ke Home</button>
+</div>
+<div id="halReport" style="display:none">
+<button class="m" onclick="buka('halHome')">⬅ Kembali ke Home</button>
+<script>
+function buka(id){
+  document.getElementById("halHome").style.display="none";
+  document.getElementById("halAbsen").style.display="none";
+  document.getElementById("halReport").style.display="none";
+  document.getElementById(id).style.display="block";
+  window.scrollTo(0,0);
+}
+</script>
 <h1>Report Sales</h1>
 <input id="sales" placeholder="Nama sales">
 <input id="tgl" type="date"><hr>
@@ -46,6 +66,7 @@ td,th{border:1px solid #444;padding:6px;text-align:center}
 </div>
 <h2>Riwayat</h2>
 <div id="riwayat"></div>
+</div>
 <script>
 var data = JSON.parse(localStorage.getItem("data") || "[]");
 var hist = JSON.parse(localStorage.getItem("hist") || "[]");
