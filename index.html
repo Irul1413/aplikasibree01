@@ -120,7 +120,7 @@ function unduh(html,nama){
 function simpan(){
  if(!data.length){alert('Belum ada barang bree');return}
  var r=JSON.parse(localStorage.getItem('riwayat')||'[]');
- r.unshift({tgl:new Date().toLocaleString('id-ID'),data:[STRIPPED]
+ r.unshift({tgl:new Date().toLocaleString('id-ID'),data:data});
  localStorage.setItem('riwayat',JSON.stringify(r));
  tampilRiwayat();alert('Kesimpen bree');
 }
