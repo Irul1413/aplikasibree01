@@ -426,3 +426,27 @@ window.muatAdmin=async()=>{
 }<button onclick="muatAdmin()" style="width:100%;padding:14px;margin-top:16px;background:#111;color:#fff;border:none;border-radius:12px;font-size:16px">📋 Admin - Lihat Semua Absen</button>
 <div id="adminBox" style="margin-top:12px"></div>
 </body>
+ -->
+  <script>
+var dataBaru=[];
+function tambah(){
+  var b=document.getElementById('barang').value.trim();
+  if(!b){alert('Isi nama barang dulu bree');return;}
+  var a=+document.getElementById('awal').value||0;
+  var m=+document.getElementById('masuk').value||0;
+  var j=document.getElementById('terjual').value===''?null:+document.getElementById('terjual').value;
+  var h=+document.getElementById('harga').value||0;
+  var akhir=j===null?null:a+m-j;
+  dataBaru.push({b:b,a:a,m:m,j:j,h:h,akhir:akhir});
+  var html='';
+  dataBaru.forEach(function(d,i){
+    html+='<div style="background:#222;color:#fff;padding:12px;margin:8px 0;border-radius:12px;text-align:left">'
+      +'<b>'+(i+1)+'. '+d.b+'</b><br>'
+      +'Awal: '+d.a+' | Masuk: '+d.m+' | Terjual: '+(d.j===null?'-':d.j)+'<br>'
+      +'Akhir: '+(d.akhir===null?'Belum diinput':d.akhir)+' | Harga: Rp'+d.h.toLocaleString('id-ID')
+      +'</div>';
+  });
+  document.getElementById('daftar').innerHTML=html;
+  alert('Masuk bree: '+b);
+}
+</script>
