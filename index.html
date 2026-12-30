@@ -74,8 +74,21 @@ function tampilRiwayat(){
  document.getElementById('riwayat').innerHTML=r.map(function(x){
   return '<div class="kartu">'+x.tgl+'<br>'+x.data.map(function(d){return d.b+' akhir '+(d.akhir===null?'-':d.akhir)}).join('<br>')+'</div>';
  }).join('');
-}
+}function downloadExcel(){
+ if(!data.length){alert('Belum ada barang bree');return}
+ var total=0;
+ var html='<table border="1"><tr><th>No</th><th>Barang</th><th>Awal</th><th>Masuk</th><th>Terjual</th><th>Akhir</th><th>Harga</th><th>Penjualan</th></tr>';
+ data.forEach(function(d,i){
+  var jual=d.j===null?0:d.j*d.h;
+  total+=jual;
+  html+='<tr><td>'+(i+1)+'</td><td>'+d.b+'</td><td>'+d.a+'</td><td>'+d.m+'</td><td>'+(d.j===null?'':d.j)+'</td><td>'+(d.akhir===null?'':d.akhir)+'</td><td>'+d.h+'</td><td>'+jual+'</td></tr>';
+ });
+ html+='<tr><td colspan="7"><b>Total Penjualan</b></td><td><b>'+total+'</b></td></tr></table>';
+ var blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel'});
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='rekapan-stok.xls';
+ a.click();}
 tampilRiwayat();
 </script>
-</body>
 </html>
