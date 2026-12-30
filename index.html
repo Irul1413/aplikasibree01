@@ -152,8 +152,8 @@ function buka(id){
 <div id="riwayat"></div>
 </div>
 <script>
-var data = JSON.parse(localStorage.getItem("data") || "[]");
-var hist = JSON.parse(localStorage.getItem("hist") || "[]");
+155  var data=[]; try{ data=JSON.parse(localStorage.getItem("data")||"[]"); }catch(e){}
+156  var hist=[]; try{ hist=JSON.parse(localStorage.getItem("hist")||"[]"); }catch(e){}
 function el(id){ return document.getElementById(id); }
 function rp(n){ return "Rp" + Number(n||0).toLocaleString("id-ID"); }
 el("sales").value = localStorage.getItem("sales") || "";
