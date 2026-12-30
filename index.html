@@ -3,17 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stok Warung</title>
+<title>Warung Bree</title>
 <style>
 body{font-family:sans-serif;background:#111;color:#fff;padding:16px;max-width:500px;margin:auto}
 input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:0;box-sizing:border-box;font-size:16px}
 button{width:100%;padding:14px;margin:6px 0;border:0;border-radius:12px;font-size:16px;font-weight:bold}
-.biru{background:#2196f3;color:#fff}.hijau{background:#25d366;color:#fff}.abu{background:#444;color:#fff}
+.nav{display:flex;gap:8px}.nav button{flex:1;background:#333;color:#fff}
+.nav button.aktif{background:#2196f3}
+.biru{background:#2196f3;color:#fff}.hijau{background:#25d366;color:#fff}.abu{background:#444;color:#fff}.merah{background:#e53935;color:#fff}
 .kartu{background:#222;padding:12px;margin:8px 0;border-radius:12px}
 </style>
 </head>
 <body>
-<h2>📦 Stok Warung</h2>
+<div class="nav">
+<button id="btnHome" class="aktif" onclick="menu('home')">🏠 Home</button>
+<button id="btnStok" onclick="menu('stok')">📦 Stok</button>
+<button id="btnAbsen" onclick="menu('absen')">🕐 Absen</button>
+</div>
+
+<div id="menuHome">
+<h2>🏠 Home</h2>
+<div class="kartu" id="ringkasan"></div>
+<button class="biru" onclick="menu('stok')">📦 Ke Stok Barang</button>
+<button class="hijau" onclick="menu('absen')">🕐 Ke Absen</button>
+</div>
+
+<div id="menuStok" style="display:none">
+<h2>📦 REPORT SELES 😎</h2>
 <input id="barang" placeholder="Nama Barang">
 <input id="awal" type="number" placeholder="Stok Awal">
 <input id="masuk" type="number" placeholder="Barang Masuk">
@@ -23,12 +39,38 @@ button{width:100%;padding:14px;margin:6px 0;border:0;border-radius:12px;font-siz
 <div id="daftar"></div>
 <h3 id="total"></h3>
 <button class="hijau" onclick="kirimWA()">Kirim ke WhatsApp</button>
- <button class="abu" onclick="downloadExcel()">📥 Download Excel</button>
+<button class="abu" onclick="downloadExcel()">📥 Download Excel</button>
 <button class="abu" onclick="simpan()">Simpan ke Riwayat</button>
 <div id="riwayat"></div>
+</div>
+
+<div id="menuAbsen" style="display:none">
+<h2>🕐 Absen</h2>
+<input id="nama" placeholder="Nama Karyawan">
+<button class="hijau" onclick="absen('Check In')">✅ Check In</button>
+<button class="merah" onclick="absen('Check Out')">🚪 Check Out</button>
+<button class="abu" onclick="downloadAbsen()">📥 Download Excel Absen</button>
+<div id="daftarAbsen"></div>
+</div>
+
 <script>
 var data=[];
 function rp(n){return 'Rp'+n.toLocaleString('id-ID')}
+function menu(m){
+ document.getElementById('menuHome').style.display=m==='home'?'block':'none';
+ document.getElementById('menuStok').style.display=m==='stok'?'block':'none';
+ document.getElementById('menuAbsen').style.display=m==='absen'?'block':'none';
+ document.getElementById('btnHome').className=m==='home'?'aktif':'';
+ document.getElementById('btnStok').className=m==='stok'?'aktif':'';
+ document.getElementById('btnAbsen').className=m==='absen'?'aktif':'';
+ ringkasan();
+}
+function ringkasan(){
+ var a=JSON.parse(localStorage.getItem('absen')||'[]');
+ var hariIni=new Date().toLocaleDateString('id-ID');
+ var masuk=a.filter(function(x){return x.tgl===hariIni&&x.jenis==='Check In'}).length;
+ document.getElementById('ringkasan').innerHTML='📅 '+new Date().toLocaleString('id-ID')+'<br>📦 Barang di daftar: '+data.length+'<br>🕐 Check In hari ini: '+masuk+' orang';
+}
 function tambah(){
  var b=document.getElementById('barang').value.trim();
  if(!b){alert('Isi nama barang dulu bree');return}
@@ -38,11 +80,7 @@ function tambah(){
  var h=+document.getElementById('harga').value||0;
  data.push({b:b,a:a,m:m,j:j,h:h,akhir:j===null?null:a+m-j});
  tampil();
- document.getElementById('barang').value='';
- document.getElementById('awal').value='';
- document.getElementById('masuk').value='';
- document.getElementById('terjual').value='';
- document.getElementById('harga').value='';
+ ['barang','awal','masuk','terjual','harga'].forEach(function(id){document.getElementById(id).value=''});
 }
 function tampil(){
  var html='',total=0;
@@ -63,10 +101,26 @@ function kirimWA(){
  teks+='Total Penjualan: '+rp(total);
  window.open('https://wa.me/?text='+encodeURIComponent(teks));
 }
+function downloadExcel(){
+ if(!data.length){alert('Belum ada barang bree');return}
+ var total=0;
+ var html='<table border="1"><tr><th>No</th><th>Barang</th><th>Awal</th><th>Masuk</th><th>Terjual</th><th>Akhir</th><th>Harga</th><th>Penjualan</th></tr>';
+ data.forEach(function(d,i){
+  var jual=d.j===null?0:d.j*d.h;total+=jual;
+  html+='<tr><td>'+(i+1)+'</td><td>'+d.b+'</td><td>'+d.a+'</td><td>'+d.m+'</td><td>'+(d.j===null?'':d.j)+'</td><td>'+(d.akhir===null?'':d.akhir)+'</td><td>'+d.h+'</td><td>'+jual+'</td></tr>';
+ });
+ html+='<tr><td colspan="7"><b>Total Penjualan</b></td><td><b>'+total+'</b></td></tr></table>';
+ unduh(html,'rekapan-stok.xls');
+}
+function unduh(html,nama){
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel'}));
+ a.download=nama;a.click();
+}
 function simpan(){
  if(!data.length){alert('Belum ada barang bree');return}
  var r=JSON.parse(localStorage.getItem('riwayat')||'[]');
- r.unshift({tgl:new Date().toLocaleString('id-ID'),data:data});
+ r.unshift({tgl:new Date().toLocaleString('id-ID'),data:[STRIPPED]
  localStorage.setItem('riwayat',JSON.stringify(r));
  tampilRiwayat();alert('Kesimpen bree');
 }
@@ -75,21 +129,30 @@ function tampilRiwayat(){
  document.getElementById('riwayat').innerHTML=r.map(function(x){
   return '<div class="kartu">'+x.tgl+'<br>'+x.data.map(function(d){return d.b+' akhir '+(d.akhir===null?'-':d.akhir)}).join('<br>')+'</div>';
  }).join('');
-}function downloadExcel(){
- if(!data.length){alert('Belum ada barang bree');return}
- var total=0;
- var html='<table border="1"><tr><th>No</th><th>Barang</th><th>Awal</th><th>Masuk</th><th>Terjual</th><th>Akhir</th><th>Harga</th><th>Penjualan</th></tr>';
- data.forEach(function(d,i){
-  var jual=d.j===null?0:d.j*d.h;
-  total+=jual;
-  html+='<tr><td>'+(i+1)+'</td><td>'+d.b+'</td><td>'+d.a+'</td><td>'+d.m+'</td><td>'+(d.j===null?'':d.j)+'</td><td>'+(d.akhir===null?'':d.akhir)+'</td><td>'+d.h+'</td><td>'+jual+'</td></tr>';
- });
- html+='<tr><td colspan="7"><b>Total Penjualan</b></td><td><b>'+total+'</b></td></tr></table>';
- var blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel'});
- var a=document.createElement('a');
- a.href=URL.createObjectURL(blob);
- a.download='rekapan-stok.xls';
- a.click();}
-tampilRiwayat();
+}
+function absen(jenis){
+ var nama=document.getElementById('nama').value.trim();
+ if(!nama){alert('Isi nama dulu bree');return}
+ var a=JSON.parse(localStorage.getItem('absen')||'[]');
+ var skrg=new Date();
+ a.unshift({nama:nama,jenis:jenis,tgl:skrg.toLocaleDateString('id-ID'),jam:skrg.toLocaleTimeString('id-ID')});
+ localStorage.setItem('absen',JSON.stringify(a));
+ tampilAbsen();alert(nama+' '+jenis+' jam '+skrg.toLocaleTimeString('id-ID'));
+}
+function tampilAbsen(){
+ var a=JSON.parse(localStorage.getItem('absen')||'[]');
+ document.getElementById('daftarAbsen').innerHTML=a.map(function(x){
+  return '<div class="kartu">'+(x.jenis==='Check In'?'✅':'🚪')+' <b>'+x.nama+'</b> - '+x.jenis+'<br>'+x.tgl+' jam '+x.jam+'</div>';
+ }).join('');
+}
+function downloadAbsen(){
+ var a=JSON.parse(localStorage.getItem('absen')||'[]');
+ if(!a.length){alert('Belum ada absen bree');return}
+ var html='<table border="1"><tr><th>Nama</th><th>Jenis</th><th>Tanggal</th><th>Jam</th></tr>';
+ a.forEach(function(x){html+='<tr><td>'+x.nama+'</td><td>'+x.jenis+'</td><td>'+x.tgl+'</td><td>'+x.jam+'</td></tr>'});
+ unduh(html+'</table>','rekapan-absen.xls');
+}
+tampilRiwayat();tampilAbsen();ringkasan();
 </script>
+</body>
 </html>
