@@ -50,13 +50,14 @@ svg{max-width:100%}video{width:100%;display:none;border-radius:10px}
 </div>
 <script>
 let $=id=>document.getElementById(id);
-let data=JSON.parse(localStorage.stok||'[]'),riw=JSON.parse(localStorage.riwayat||'[]'),abs=JSON.parse(localStorage.absen||'[]');
+function ambil(k){try{return JSON.parse(localStorage[k]||'[]')}catch(e){return[]}}
+let data=ambil('stok'),riw=ambil('riwayat'),abs=ambil('absen');
 let foto='',lat='',lng='',ak='',stream=null,jalan=false;
 data.forEach(x=>{if(!x.kode)x.kode='BRG'+Date.now().toString().slice(-8)});
-let simpanLokal=()=>{localStorage.stok=JSON.stringify(data);localStorage.riwayat=JSON.stringify(riw);localStorage.absen=JSON.stringify(abs)};
+let simpanLokal=()=>{try{localStorage.stok=JSON.stringify(data);localStorage.riwayat=JSON.stringify(riw);localStorage.absen=JSON.stringify(abs)}catch(e){alert('Memori penuh bree, hapus absen lama')}};
 let rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 function menu(m){['Home','Stok','Absen'].forEach(x=>{$('hal'+x).style.display=x==m?'block':'none';$('m'+x).className=x==m?'aktif':''});if(m=='Absen')ambilGPS();if(m!='Stok')stopScan();ring()}
-function ring(){let t=0;data.forEach(x=>t+=x.terjual*x.harga);$('ring').innerHTML='<div><b>'+data.length+'</b>Barang</div><div><b>'+abs.length+'</b>Absen</div><div><b>'+rp(t)+'</b>Penjualan</div>'}
+function ring(){let t=0;data.forEach(x=>t+=(x.terjual||0)*(x.harga||0));$('ring').innerHTML='<div><b>'+data.length+'</b>Barang</div><div><b>'+abs.length+'</b>Absen</div><div><b>'+rp(t)+'</b>Penjualan</div>'}
 function isiForm(x){$('kode').value=x.kode;$('nama').value=x.nama;$('awal').value=x.awal;$('masuk').value=x.masuk;$('terjual').value=x.terjual;$('harga').value=x.harga}
 function simpanSemua(){simpanLokal();tampil();alert('✅ Semua data tersimpan bree')}
 function simpan(){
@@ -68,7 +69,7 @@ let x={kode:$('kode').value.trim()||'BRG'+Date.now().toString().slice(-8),nama:$
 x.sisa=x.awal+x.masuk-x.terjual;data.push(x);
 riw.unshift({tgl:new Date().toLocaleString('id-ID'),nama:x.nama,sisa:x.sisa,terjual:x.terjual});simpanLokal();tampil();isiForm(x);alert('Tersimpan bree '+x.kode)}
 function tampil(){let h='',t=0;
-data.forEach((x,i)=>{t+=x.terjual*x.harga;h+='<div class="item"><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Awal '+x.awal+' Masuk '+x.masuk+' Terjual '+x.terjual+'<br>Sisa <b>'+x.sisa+'</b> '+rp(x.harga)+'<button class="biru" onclick="isiForm(data['+i+']);scrollTo(0,0)">Edit Barang Ini</button><button onclick="simpanSemua()">💾 Simpan</button><button class="oranye" onclick="excel()">📥 Download Excel</button><button class="merah" onclick="hapus('+i+')">Hapus</button></div>'});
+data.forEach((x,i)=>{t+=(x.terjual||0)*(x.harga||0);h+='<div class="item"><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Awal '+x.awal+' Masuk '+x.masuk+' Terjual '+x.terjual+'<br>Sisa <b>'+x.sisa+'</b> '+rp(x.harga)+'<button class="biru" onclick="isiForm(data['+i+']);scrollTo(0,0)">Edit Barang Ini</button><button onclick="simpanSemua()">💾 Simpan</button><button class="oranye" onclick="excel()">📥 Download Excel</button><button class="merah" onclick="hapus('+i+')">Hapus</button></div>'});
 $('daftar').innerHTML=h||'Belum ada data';$('total').innerText=rp(t);
 data.forEach((x,i)=>{try{JsBarcode('#bc'+i,x.kode,{format:'CODE128',height:60})}catch(e){}});
 h='';riw.forEach((x,i)=>h+='<div class="item">'+x.tgl+'<br><b>'+x.nama+'</b> terjual '+x.terjual+' sisa '+x.sisa+'<button class="merah" onclick="hapusRiw('+i+')">Hapus Riwayat Ini</button></div>');
@@ -81,4 +82,11 @@ function hapusSemuaRiwayat(){if(confirm('Hapus semua riwayat?')){riw=[];simpanLo
 function hapusAbs(i){abs.splice(i,1);simpanLokal();tampil()}
 function hapusSemuaAbsen(){if(confirm('Hapus semua absen?')){abs=[];simpanLokal();tampil()}}
 function kirimWA(){let t='Laporan Stok\n',tot=0;data.forEach(x=>{t+=x.nama+' sisa '+x.sisa+' terjual '+x.terjual+'\n';tot+=x.terjual*x.harga});open('https://wa.me/?text='+encodeURIComponent(t+'Total '+rp(tot)))}
-function excel(){let c='Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga\n';data.forEach(x=>c+=[x.kode,x.nama,x.awal,x.masuk,x.terjual,x.sisa,x.harga].join(',')+'\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+c],
+function excel(){let c='Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga\n';data.forEach(x=>c+=[x.kode,x.nama,x.awal,x.masuk,x.terjual,x.sisa,x.harga].join(',')+'\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+c],{type:'text/csv'}));a.download='stok.csv';a.click();alert('Excel ke-download bree')}
+async function scan(){
+if(!window.BarcodeDetector)return alert('Pake Chrome bree');
+try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+$('vid').srcObject=stream;$('vid').style.display='block';$('stop').style.display='block';jalan=true;
+let d=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','qr_code']});
+let cek=async()=>{if(!jalan)return;try{let h=await d.detect($('vid'));if(h.length){let k=h[0].rawValue;stopScan();let x=data.find(x=>x.kode==k);
+if(x){isiForm(x);$('hasil').innerText='Ketemu: '+x.nama+' | '+x.kode+' | sisa '+x.sisa;alert('Ketemu bree\n
