@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>REPORT SELES</title>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
 body{font-family:Arial,sans-serif;background:#f4f6f8;margin:0;padding:15px}
 h1{text-align:center}
@@ -13,11 +14,13 @@ h1{text-align:center}
 .card{background:white;padding:15px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 6px rgba(0,0,0,.1)}
 input,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #ccc;box-sizing:border-box;font-size:16px}
 button{background:#25D366;color:white;border:none;font-weight:bold;cursor:pointer}
-.biru{background:#2196F3}.merah{background:#f44336}.oranye{background:#ff9800}
+.biru{background:#2196F3}.merah{background:#f44336}.oranye{background:#ff9800}.ungu{background:#9c27b0}
 .item{background:#f9f9f9;padding:10px;border-radius:8px;margin:8px 0}
 .ringkasan{display:flex;gap:8px;text-align:center}
 .ringkasan div{flex:1;background:#e8f5e9;padding:10px;border-radius:8px}
 .ringkasan b{font-size:20px;display:block}
+svg{max-width:100%;background:white}
+video{width:100%;border-radius:10px;display:none}
 </style>
 </head>
 <body>
@@ -30,33 +33,32 @@ button{background:#25D366;color:white;border:none;font-weight:bold;cursor:pointe
 </div>
 
 <div id="halHome">
-<div class="card">
-<h2>🏠 Rumah</h2>
-<div class="ringkasan" id="ringkasan"></div>
-</div>
+<div class="card"><h2>🏠 Rumah</h2><div class="ringkasan" id="ringkasan"></div></div>
 </div>
 
 <div id="halStok" style="display:none">
 <div class="card">
 <h2>📦 Input Stok</h2>
+<button class="ungu" onclick="mulaiScan()">📷 Scan Barcode Barang</button>
+<video id="videoScan" autoplay playsinline></video>
+<button class="merah" id="btnStopScan" style="display:none" onclick="stopScan()">Stop Scan</button>
+<p id="hasilScan" style="font-weight:bold;color:#9c27b0"></p>
+<input id="kode" placeholder="Kode Barcode (kosongin = otomatis)">
 <input id="nama" placeholder="Nama Barang">
 <input id="awal" type="number" placeholder="Stok Awal">
 <input id="masuk" type="number" placeholder="Stok Masuk">
 <input id="terjual" type="number" placeholder="Terjual">
 <input id="harga" type="number" placeholder="Harga Satuan">
-<button onclick="simpan()">💾 Simpan</button>
+<button onclick="simpan()">💾 Simpan + Bikin Barcode</button>
 <button class="biru" onclick="kirimWA()">📲 Kirim WA</button>
 <button class="oranye" onclick="downloadExcel()">📥 Download Excel</button>
 </div>
 <div class="card">
-<h3>Data Stok</h3>
+<h3>Data Stok + Barcode</h3>
 <div id="daftar"></div>
 <p><b>Total Penjualan: <span id="total">Rp0</span></b></p>
 </div>
-<div class="card">
-<h3>Riwayat</h3>
-<div id="riwayat"></div>
-</div>
+<div class="card"><h3>Riwayat</h3><div id="riwayat"></div></div>
 </div>
 
 <div id="halAbsen" style="display:none">
@@ -71,18 +73,18 @@ button{background:#25D366;color:white;border:none;font-weight:bold;cursor:pointe
 <button onclick="simpanAbsen('Masuk')">✅ Absen Masuk</button>
 <button class="merah" onclick="simpanAbsen('Pulang')">🏠 Absen Pulang</button>
 </div>
-<div class="card">
-<h3>Riwayat Absen</h3>
-<div id="daftarAbsen"></div>
-</div>
+<div class="card"><h3>Riwayat Absen</h3><div id="daftarAbsen"></div></div>
 </div>
 
 <script>
 let data=JSON.parse(localStorage.getItem('stok')||'[]');
 let riwayat=JSON.parse(localStorage.getItem('riwayat')||'[]');
 let absen=JSON.parse(localStorage.getItem('absen')||'[]');
-let fotoData='';
-let lat='',lng='',akurasi='';
+let fotoData='',lat='',lng='',akurasi='';
+let streamScan=null,scanJalan=false;
+
+data.forEach(function(x){if(!x.kode)x.kode='BRG'+Math.floor(10000000+Math.random()*90000000);});
+localStorage.setItem('stok',JSON.stringify(data));
 
 function menu(m){
 document.getElementById('halHome').style.display=m==='home'?'block':'none';
@@ -92,123 +94,136 @@ document.getElementById('menuHome').className=m==='home'?'aktif':'';
 document.getElementById('menuStok').className=m==='stok'?'aktif':'';
 document.getElementById('menuAbsen').className=m==='absen'?'aktif':'';
 if(m==='absen')ambilGPS();
+if(m!=='stok')stopScan();
 ringkasan();
 }
-
 function rupiah(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
-
 function ringkasan(){
-let total=0;
-data.forEach(function(x){total+=x.terjual*x.harga});
-document.getElementById('ringkasan').innerHTML=
-'<div><b>'+data.length+'</b>Barang</div>'+
-'<div><b>'+absen.length+'</b>Absen</div>'+
-'<div><b>'+rupiah(total)+'</b>Penjualan</div>';
+let total=0;data.forEach(function(x){total+=x.terjual*x.harga});
+document.getElementById('ringkasan').innerHTML='<div><b>'+data.length+'</b>Barang</div><div><b>'+absen.length+'</b>Absen</div><div><b>'+rupiah(total)+'</b>Penjualan</div>';
 }
-
 function simpan(){
 let nama=document.getElementById('nama').value.trim();
 if(!nama){alert('Isi nama barang dulu bree!');return;}
-let item={nama:nama,awal:+document.getElementById('awal').value||0,masuk:+document.getElementById('masuk').value||0,terjual:+document.getElementById('terjual').value||0,harga:+document.getElementById('harga').value||0};
+let kode=document.getElementById('kode').value.trim()||'BRG'+Date.now().toString().slice(-8);
+let item={kode:kode,nama:nama,awal:+document.getElementById('awal').value||0,masuk:+document.getElementById('masuk').value||0,terjual:+document.getElementById('terjual').value||0,harga:+document.getElementById('harga').value||0};
 item.sisa=item.awal+item.masuk-item.terjual;
-data.push(item);
-localStorage.setItem('stok',JSON.stringify(data));
+data.push(item);localStorage.setItem('stok',JSON.stringify(data));
 riwayat.unshift({tgl:new Date().toLocaleString('id-ID'),nama:item.nama,sisa:item.sisa,terjual:item.terjual});
 localStorage.setItem('riwayat',JSON.stringify(riwayat));
-document.getElementById('nama').value='';
-document.getElementById('awal').value='';
-document.getElementById('masuk').value='';
-document.getElementById('terjual').value='';
-document.getElementById('harga').value='';
+['kode','nama','awal','masuk','terjual','harga'].forEach(function(id){document.getElementById(id).value='';});
 tampil();tampilRiwayat();ringkasan();
-alert('✅ Tersimpan bree!');
+alert('✅ Tersimpan bree! Barcode: '+kode);
 }
-
 function tampil(){
 let h='',total=0;
 data.forEach(function(x,i){
 total+=x.terjual*x.harga;
-h+='<div class="item"><b>'+x.nama+'</b><br>Awal: '+x.awal+' | Masuk: '+x.masuk+' | Terjual: '+x.terjual+'<br>Sisa: <b>'+x.sisa+'</b> | Harga: '+rupiah(x.harga)+'<br><button class="merah" onclick="hapus('+i+')">Hapus</button></div>';
+h+='<div class="item"><b>'+x.nama+'</b><br>Kode: '+x.kode+'<br><svg id="bc'+i+'"></svg><br>Awal: '+x.awal+' | Masuk: '+x.masuk+' | Terjual: '+x.terjual+'<br>Sisa: <b>'+x.sisa+'</b> | Harga: '+rupiah(x.harga)+'<br><button class="biru" onclick="cetakBarcode('+i+')">🖨️ Cetak Barcode</button><button class="merah" onclick="hapus('+i+')">Hapus</button></div>';
 });
 document.getElementById('daftar').innerHTML=h||'Belum ada data';
 document.getElementById('total').innerText=rupiah(total);
+data.forEach(function(x,i){
+try{JsBarcode('#bc'+i,x.kode,{format:'CODE128',width:2,height:60,displayValue:true});}catch(e){}
+});
 }
-
+function cetakBarcode(i){
+let x=data[i];
+let w=window.open('','_blank');
+w.document.write('<html><body style="text-align:center;font-family:Arial"><h2>'+x.nama+'</h2><p>'+rupiah(x.harga)+'</p>'+document.getElementById('bc'+i).outerHTML+'<script>window.print()<\/script></body></html>');
+w.document.close();
+}
 function hapus(i){data.splice(i,1);localStorage.setItem('stok',JSON.stringify(data));tampil();ringkasan();}
-
 function tampilRiwayat(){
-let h='';
-riwayat.forEach(function(x){h+='<div class="item">'+x.tgl+'<br><b>'+x.nama+'</b> terjual '+x.terjual+', sisa '+x.sisa+'</div>';});
+let h='';riwayat.forEach(function(x){h+='<div class="item">'+x.tgl+'<br><b>'+x.nama+'</b> terjual '+x.terjual+', sisa '+x.sisa+'</div>';});
 document.getElementById('riwayat').innerHTML=h||'Belum ada riwayat';
 }
-
 function kirimWA(){
 let teks='Laporan Stok\n',total=0;
-data.forEach(function(x){teks+=x.nama+' | Sisa: '+x.sisa+' | Terjual: '+x.terjual+'\n';total+=x.terjual*x.harga;});
+data.forEach(function(x){teks+=x.nama+' ('+x.kode+') | Sisa: '+x.sisa+' | Terjual: '+x.terjual+'\n';total+=x.terjual*x.harga;});
 teks+='Total Penjualan: '+rupiah(total);
 window.open('https://wa.me/?text='+encodeURIComponent(teks));
 }
-
 function downloadExcel(){
-let csv='Nama,Awal,Masuk,Terjual,Sisa,Harga\n';
-data.forEach(function(x){csv+=x.nama+','+x.awal+','+x.masuk+','+x.terjual+','+x.sisa+','+x.harga+'\n';});
-let a=document.createElement('a');
-a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
-a.download='stok.csv';a.click();
+let csv='Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga\n';
+data.forEach(function(x){csv+=x.kode+','+x.nama+','+x.awal+','+x.masuk+','+x.terjual+','+x.sisa+','+x.harga+'\n';});
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='stok.csv';a.click();
 }
-
+async function mulaiScan(){
+if(!('BarcodeDetector' in window)){alert('Browser ini belum support scan bree, pake Chrome ya');return;}
+try{
+streamScan=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+let video=document.getElementById('videoScan');
+video.srcObject=streamScan;video.style.display='block';
+document.getElementById('btnStopScan').style.display='block';
+scanJalan=true;
+let detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','qr_code']});
+async function cek(){
+if(!scanJalan)return;
+try{
+let hasil=await detector.detect(video);
+if(hasil.length){
+let kode=hasil[0].rawValue;
+stopScan();
+document.getElementById('kode').value=kode;
+let barang=data.find(function(x){return x.kode===kode;});
+if(barang){
+document.getElementById('nama').value=barang.nama;
+document.getElementById('harga').value=barang.harga;
+document.getElementById('hasilScan').innerText='✅ Ketemu: '+barang.nama+' | Sisa: '+barang.sisa;
+alert('✅ '+barang.nama+'\nSisa: '+barang.sisa+'\nHarga: '+rupiah(barang.harga));
+}else{
+document.getElementById('hasilScan').innerText='Barcode baru: '+kode+', isi nama barangnya bree';
+}
+return;
+}
+}catch(e){}
+requestAnimationFrame(cek);
+}
+cek();
+}catch(e){alert('Kamera gagal dibuka bree, izinkan kamera dulu ya');}
+}
+function stopScan(){
+scanJalan=false;
+if(streamScan){streamScan.getTracks().forEach(function(t){t.stop();});streamScan=null;}
+document.getElementById('videoScan').style.display='none';
+document.getElementById('btnStopScan').style.display='none';
+}
 setInterval(function(){document.getElementById('jam').innerText='🕐 '+new Date().toLocaleString('id-ID');},1000);
-
 function ambilGPS(){
 let el=document.getElementById('gps');
-if(!navigator.geolocation){el.innerText='📍 GPS tidak didukung HP ini';return;}
+if(!navigator.geolocation){el.innerText='📍 GPS tidak didukung';return;}
 el.innerText='📍 Mencari GPS...';
 navigator.geolocation.getCurrentPosition(function(pos){
-lat=pos.coords.latitude.toFixed(6);
-lng=pos.coords.longitude.toFixed(6);
-akurasi=Math.round(pos.coords.accuracy);
+lat=pos.coords.latitude.toFixed(6);lng=pos.coords.longitude.toFixed(6);akurasi=Math.round(pos.coords.accuracy);
 el.innerHTML='📍 GPS Aktif: '+lat+', '+lng+'<br>Akurasi: '+akurasi+' meter<br><a href="https://maps.google.com/?q='+lat+','+lng+'" target="_blank">Buka di Google Maps</a>';
-},function(err){
-el.innerText='📍 GPS gagal: izinkan lokasi di browser bree';
-},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+},function(){el.innerText='📍 GPS gagal: izinkan lokasi di browser bree';},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
-
 function previewFoto(e){
-let file=e.target.files[0];
-if(!file)return;
-ambilGPS();
+let file=e.target.files[0];if(!file)return;ambilGPS();
 let img=new Image();
 img.onload=function(){
-let c=document.createElement('canvas');
-c.width=600;c.height=img.height*600/img.width;
-let ctx=c.getContext('2d');
-ctx.drawImage(img,0,0,c.width,c.height);
-ctx.fillStyle='rgba(0,0,0,0.65)';
-ctx.fillRect(0,c.height-65,c.width,65);
+let c=document.createElement('canvas');c.width=600;c.height=img.height*600/img.width;
+let ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(0,c.height-65,c.width,65);
 ctx.fillStyle='white';ctx.font='19px Arial';
 ctx.fillText(new Date().toLocaleString('id-ID'),10,c.height-38);
 ctx.fillText('GPS: '+(lat?lat+', '+lng:'belum aktif'),10,c.height-14);
 fotoData=c.toDataURL('image/jpeg',0.7);
-let p=document.getElementById('preview');
-p.src=fotoData;p.style.display='block';
+let p=document.getElementById('preview');p.src=fotoData;p.style.display='block';
 };
 img.src=URL.createObjectURL(file);
 }
-
 function simpanAbsen(jenis){
 let nama=document.getElementById('namaAbsen').value.trim();
 if(!nama){alert('Isi nama dulu bree!');return;}
 if(!fotoData){alert('Foto dulu bree!');return;}
-if(!lat){alert('GPS belum aktif bree, pencet Aktifkan GPS dulu');ambilGPS();return;}
+if(!lat){alert('GPS belum aktif bree');ambilGPS();return;}
 absen.unshift({tgl:new Date().toLocaleString('id-ID'),jenis:jenis,nama:nama,foto:fotoData,lat:lat,lng:lng,akurasi:akurasi});
 localStorage.setItem('absen',JSON.stringify(absen));
-fotoData='';
-document.getElementById('foto').value='';
-document.getElementById('preview').style.display='none';
-renderAbsen();ringkasan();
-alert('✅ Absen '+jenis+' + GPS tersimpan bree!');
+fotoData='';document.getElementById('foto').value='';document.getElementById('preview').style.display='none';
+renderAbsen();ringkasan();alert('✅ Absen '+jenis+' + GPS tersimpan bree!');
 }
-
 function renderAbsen(){
 let h='';
 absen.forEach(function(x,i){
@@ -219,9 +234,7 @@ h+='<br><button class="merah" onclick="hapusAbsen('+i+')">Hapus</button></div>';
 });
 document.getElementById('daftarAbsen').innerHTML=h||'Belum ada absen';
 }
-
 function hapusAbsen(i){absen.splice(i,1);localStorage.setItem('absen',JSON.stringify(absen));renderAbsen();ringkasan();}
-
 tampil();tampilRiwayat();renderAbsen();ringkasan();
 </script>
 </body>
