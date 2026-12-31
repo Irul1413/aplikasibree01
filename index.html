@@ -9,7 +9,8 @@
 <button class="m" id="stop" style="display:none" onclick="stopScan()">Stop</button><p id="hasil"></p>
 <input id="kode" placeholder="Kode"><input id="nama" placeholder="Nama Barang">
 <input id="awal" type="number" placeholder="Stok Awal"><input id="masuk" type="number" placeholder="Stok Masuk">
-<input id="terjual" type="number" placeholder="Terjual"><input id="harga" type="number" placeholder="Harga">
+<input id="terjual" type="number" placeholder="Terjual" oninput="hitung()"><input id="harga" type="number" placeholder="Harga" oninput="hitung()">
+<h3 id="totalHarga">Total Harga Terjual: Rp0</h3>
 <button onclick="simpan()">💾 Simpan</button><button class="o" onclick="excel()">📥 Download Excel</button></div>
 <div class="card"><h3>Data Stok</h3><div id="daftar"></div><b id="total"></b></div></div>
 <div id="Absen" style="display:none"><div class="card"><h2>🕐 Absen</h2><p id="jam"></p><p id="gps"></p>
@@ -23,17 +24,18 @@ let $=i=>document.getElementById(i),data=[],abs=[],foto='',lat='',lng='',st=null
 try{data=JSON.parse(localStorage.stok||'[]');abs=JSON.parse(localStorage.absen||'[]')}catch(e){}
 let rp=n=>'Rp'+(+n||0).toLocaleString('id-ID'),lokal=()=>{localStorage.stok=JSON.stringify(data);localStorage.absen=JSON.stringify(abs)};
 function menu(m){['Home','Stok','Absen'].forEach(x=>$(x).style.display=x==m?'block':'none');if(m=='Absen')gpsKu()}
-function isi(x){$('kode').value=x.kode;$('nama').value=x.nama;$('harga').value=x.harga;$('awal').value='';$('masuk').value='';$('terjual').value=''}
+function hitung(){$('totalHarga').innerText='Total Harga Terjual: '+rp((+$('terjual').value||0)*(+$('harga').value||0))}
+function isi(x){$('kode').value=x.kode;$('nama').value=x.nama;$('harga').value=x.harga;$('awal').value='';$('masuk').value='';$('terjual').value='';hitung()}
 function simpan(){let x=data.find(x=>x.kode==$('kode').value.trim()&&$('kode').value.trim());
 if(!x){if(!$('nama').value)return alert('Isi nama bree');x={kode:$('kode').value.trim()||'BRG'+Date.now().toString().slice(-8)};data.push(x)}
-x.nama=$('nama').value;x.awal=+$('awal').value||0;x.masuk=+$('masuk').value||0;x.terjual=+$('terjual').value||0;x.harga=+$('harga').value||0;x.sisa=x.awal+x.masuk-x.terjual;
-lokal();tampil();alert('Tersimpan '+x.nama+' sisa '+x.sisa)}
-function tampil(){let h='',t=0;data.forEach((x,i)=>{t+=x.terjual*x.harga;h+='<p><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Awal '+x.awal+' Masuk '+x.masuk+' Terjual '+x.terjual+' Sisa <b>'+x.sisa+'</b> '+rp(x.harga)+'<button class="b" onclick="isi(data['+i+'])">Edit</button><button onclick="lokal();alert(1)">💾 Simpan</button><button class="o" onclick="excel()">📥 Excel</button><button class="m" onclick="data.splice('+i+',1);lokal();tampil()">Hapus</button></p>'});
-$('daftar').innerHTML=h;$('total').innerText='Total '+rp(t);$('ring').innerText=data.length+' Barang '+abs.length+' Absen '+rp(t);
+x.nama=$('nama').value;x.awal=+$('awal').value||0;x.masuk=+$('masuk').value||0;x.terjual=+$('terjual').value||0;x.harga=+$('harga').value||0;x.sisa=x.awal+x.masuk-x.terjual;x.totalTerjual=x.terjual*x.harga;
+lokal();tampil();alert('Tersimpan '+x.nama+' sisa '+x.sisa+' total terjual '+rp(x.totalTerjual))}
+function tampil(){let h='',t=0;data.forEach((x,i)=>{x.totalTerjual=x.terjual*x.harga;t+=x.totalTerjual;h+='<p><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Awal '+x.awal+' Masuk '+x.masuk+' Terjual '+x.terjual+' Sisa <b>'+x.sisa+'</b><br>Harga '+rp(x.harga)+'<br>Total Harga Terjual: <b>'+rp(x.totalTerjual)+'</b><button class="b" onclick="isi(data['+i+'])">Edit</button><button class="o" onclick="excel()">📥 Excel</button><button class="m" onclick="data.splice('+i+',1);lokal();tampil()">Hapus</button></p>'});
+$('daftar').innerHTML=h;$('total').innerText='Total Semua Harga Terjual: '+rp(t);$('ring').innerText=data.length+' Barang '+abs.length+' Absen Total Terjual '+rp(t);
 data.forEach((x,i)=>{try{JsBarcode('#bc'+i,x.kode,{height:50})}catch(e){}});
 h='';abs.forEach((x,i)=>h+='<p><b>'+x.jenis+'</b> '+x.nama+'<br>'+x.tgl+'<br><a href="https://maps.google.com/?q='+x.lat+','+x.lng+'">📍 Maps</a><br><img src="'+x.foto+'"></p>');
 $('daftarAbsen').innerHTML=h}
-function excel(){let c='Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga\n';data.forEach(x=>c+=[x.kode,x.nama,x.awal,x.masuk,x.terjual,x.sisa,x.harga]+'\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c]));a.download='stok.csv';a.click()}
+function excel(){let c='Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga,TotalHargaTerjual\n';data.forEach(x=>c+=[x.kode,x.nama,x.awal,x.masuk,x.terjual,x.sisa,x.harga,x.terjual*x.harga]+'\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c]));a.download='stok.csv';a.click()}
 async function scan(){st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('vid').srcObject=st;$('vid').style.display='block';$('stop').style.display='block';jalan=true;let d=new BarcodeDetector({formats:['code_128','ean_13','qr_code']});
 let cek=async()=>{if(!jalan)return;let h=await d.detect($('vid')).catch(()=>[]);if(h.length){stopScan();let x=data.find(x=>x.kode==h[0].rawValue);if(x){isi(x);alert('Ketemu '+x.nama)}else $('kode').value=h[0].rawValue;return}requestAnimationFrame(cek)};cek()}
 function stopScan(){jalan=false;if(st)st.getTracks().forEach(t=>t.stop());$('vid').style.display='none';$('stop').style.display='none'}
