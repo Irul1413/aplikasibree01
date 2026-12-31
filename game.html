@@ -1,9 +1,9 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>body{font-family:Arial;background:#000;color:#fff;text-align:center;margin:0;padding:8px;touch-action:none}
 canvas{width:100%;max-width:520px;border-radius:12px;box-shadow:0 0 35px #f0f}
-.bar{height:20px;background:#222;border:2px solid #fff;border-radius:8px;overflow:hidden}.isi{height:100%;background:linear-gradient(90deg,#ff0,#25D366);transition:.2s}
+.bar{height:20px;background:#222;border:2px solid #fff;border-radius:8px;overflow:hidden}.isi{height:100%;background:linear-gradient(90deg,#ff0,#25D366)}
 .kontrol{display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:8px auto}
-#joy{width:130px;height:130px;background:#ffffff22;border:3px solid #fff;border-radius:50%;position:relative;touch-action:none}
+#joy{width:130px;height:130px;background:#ffffff22;border:3px solid #fff;border-radius:50%;position:relative}
 #stick{width:58px;height:58px;background:#9c27b0;border:3px solid #fff;border-radius:50%;position:absolute;left:33px;top:33px;font-size:26px;line-height:58px}
 .tombol{display:grid;grid-template-columns:64px 64px;gap:8px}
 .tombol button{width:64px;height:64px;border-radius:50%;border:3px solid #fff;color:#fff;font-weight:bold;font-size:12px;background:#ff9800}
@@ -11,7 +11,7 @@ canvas{width:100%;max-width:520px;border-radius:12px;box-shadow:0 0 35px #f0f}
 <h2 style="margin:4px">🤼 BREE SMACKDOWN REAL!</h2>
 <div style="display:flex;gap:8px;max-width:520px;margin:auto;align-items:center">
 <div style="flex:1">BREE 💪<div class="bar"><div id="hp1" class="isi" style="width:100%"></div></div></div>
-<div style="font-size:22px">VS</div>
+<div>VS</div>
 <div style="flex:1">UNDERTAKER 💀<div class="bar"><div id="hp2" class="isi" style="width:100%;float:right;background:linear-gradient(90deg,#f44336,#ff9800)"></div></div></div></div>
 <h2 id="pesan" style="color:#ff0;margin:6px">🔔 DING DING! FIGHT!</h2>
 <canvas id="c" width="520" height="340"></canvas>
@@ -23,43 +23,60 @@ canvas{width:100%;max-width:520px;border-radius:12px;box-shadow:0 0 35px #f0f}
 <button class="g" onclick="pin()">📌<br>PIN!</button>
 </div></div>
 <button class="g" onclick="location.reload()" style="padding:10px 25px;border-radius:10px;border:0;color:#fff;font-weight:bold">🔄 Ulang</button>
-<p>Spam Banting + Finisher! HP lawan merah, banting, terus PIN!</p>
 <script>
-let c=document.getElementById('c'),x=c.getContext('2d'),kiri=0,kanan=0,akhir=0,partikel=[],goyang=0;
+let x=document.getElementById('c').getContext('2d'),kiri=0,kanan=0,akhir=0,goyang=0,partikel=[];
 let sprite=null,img=new Image();
-img.onload=function(){let o=document.createElement('canvas');o.width=img.width;o.height=img.height;
-let ox=o.getContext('2d');ox.drawImage(img,0,0);
-let d=ox.getImageData(0,0,o.width,o.height),px=d.data;
-for(let i=0;i<px.length;i+=4){let r=px[i],g=px[i+1],b=px[i+2];
-if(r>235&&g>235&&b>235)px[i+3]=0;
-else if(r>200&&g>200&&b>200)px[i+3]=120}
+img.onload=function(){let o=document.createElement('canvas');o.width=300;o.height=300;
+let ox=o.getContext('2d');ox.drawImage(img,0,0,300,300);
+let d=ox.getImageData(0,0,300,300),p=d.data;
+for(let i=0;i<p.length;i+=4)if(p[i]>230&&p[i+1]>230&&p[i+2]>230)p[i+3]=0;
 ox.putImageData(d,0,0);sprite=o};
 img.src='IMG-20270101-WA9931.jpg';
-let joy=document.getElementById('joy'),stick=document.getElementById('stick'),joyAktif=0;
-function gerakJoy(e){e.preventDefault();let r=joy.getBoundingClientRect(),t=e.touches?e.touches[0]:e;
-let dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2);
-let jarak=Math.min(38,Math.hypot(dx,dy)),sudut=Math.atan2(dy,dx);
-stick.style.left=(33+Math.cos(sudut)*jarak)+'px';stick.style.top=(33+Math.sin(sudut)*jarak)+'px';
-kiri=dx<-15?1:0;kanan=dx>15?1:0;if(dy<-35)lompat(p1)}
-function lepasJoy(){joyAktif=0;kiri=0;kanan=0;stick.style.left='33px';stick.style.top='33px'}
-joy.addEventListener('touchstart',e=>{joyAktif=1;gerakJoy(e)},{passive:false});
-joy.addEventListener('touchmove',e=>{if(joyAktif)gerakJoy(e)},{passive:false});
-joy.addEventListener('touchend',lepasJoy);
-let buat=(px,arah,hp)=>({x:px,y:292,vy:0,hp:hp,max:hp,arah:arah,aksi:'diam',t:0,cd:0,jalan:0,jatuh:0});
+let joy=document.getElementById('joy'),stick=document.getElementById('stick'),aktif=0;
+function gerak(e){e.preventDefault();let r=joy.getBoundingClientRect(),t=e.touches[0];
+let dx=t.clientX-r.left-65,dy=t.clientY-r.top-65;
+stick.style.left=(33+Math.max(-38,Math.min(38,dx)))+'px';
+stick.style.top=(33+Math.max(-38,Math.min(38,dy)))+'px';
+kiri=dx<-15?1:0;kanan=dx>15?1:0;if(dy<-35&&p1.y>=292)p1.vy=-14}
+joy.addEventListener('touchstart',e=>{aktif=1;gerak(e)},{passive:false});
+joy.addEventListener('touchmove',e=>{if(aktif)gerak(e)},{passive:false});
+joy.addEventListener('touchend',()=>{aktif=0;kiri=0;kanan=0;stick.style.left='33px';stick.style.top='33px'});
+let buat=(px,arah,hp)=>({x:px,y:292,vy:0,hp:hp,max:hp,arah:arah,t:0,cd:0,jalan:0,jatuh:0});
 let p1=buat(140,1,160),p2=buat(380,-1,100);
-function lompat(p){if(p.y>=292&&!p.jatuh)p.vy=-14}
-function kena(b,dmg,teks){b.hp=Math.max(0,b.hp-dmg);b.aksi='kena';b.t=10;pesan.innerText=teks+' -'+dmg;
-for(let i=0;i<20;i++)partikel.push({x:b.x,y:b.y-120,vx:(Math.random()-0.5)*9,vy:-Math.random()*7,t:22})}
 function dekat(){return Math.abs(p1.x-p2.x)<110}
-function pukul(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=14;p1.aksi='pukul';p1.t=10;p1.x+=p1.arah*14;if(dekat()&&!p2.jatuh)kena(p2,9,'👊 PUKULAN BREE!')}
-function banting(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=38;p1.aksi='banting';p1.t=18;
+function kena(b,d,teks){b.hp=Math.max(0,b.hp-d);b.t=10;pesan.innerText=teks+' -'+d;
+for(let i=0;i<16;i++)partikel.push({x:b.x,y:b.y-120,vx:(Math.random()-.5)*9,vy:-Math.random()*7,t:20})}
+function pukul(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=14;p1.x+=p1.arah*14;if(dekat()&&!p2.jatuh)kena(p2,9,'👊 PUKULAN BREE!')}
+function banting(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=38;
 if(dekat()){p2.jatuh=110;p2.x+=p1.arah*55;goyang=14;kena(p2,18,'🤼 DIBANTING! BOOM!')}}
-function finisher(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=65;p1.aksi='jurus';p1.t=20;lompat(p1);
+function finisher(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=65;p1.vy=-14;
 setTimeout(()=>{if(dekat()){p2.jatuh=150;goyang=20;kena(p2,30,'💀 FINISHER BREE BOMB!!!')}},350)}
 function pin(){if(akhir)return;
-if(p2.jatuh>0&&dekat()){if(p2.hp<=35){akhir=1;let n=0;pesan.innerText='📌 PIN...';
+if(p2.jatuh>0&&dekat()&&p2.hp<=35){akhir=1;let n=0;pesan.innerText='📌 PIN...';
 let iv=setInterval(()=>{n++;pesan.innerText='📌 '+n+'...';goyang=7;
 if(n>=3){clearInterval(iv);pesan.innerText='🏆 3! BREE JUARA SMACKDOWN! 🎉'}},800)}
-else pesan.innerText='💪 LEPAS! Banting lagi sampe HP merah!'}
+else if(p2.jatuh>0)pesan.innerText='💪 LEPAS! Banting lagi sampe HP merah!';
 else pesan.innerText='📌 Banting dulu sampe dia jatuh 😵, baru PIN!'}
-function garis(x1,y1,x2,y2,w,t){x.strokeStyle=w;x.lineWidth=t;x.lineCap='
+function garis(a,b,c,d,w,t){x.strokeStyle=w;x.lineWidth=t;x.lineCap='round';x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()}
+function bulat(a,b,r,w){x.fillStyle=w;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
+function orang(p,nama,gelap){let a=p.arah,bob=p.jalan?Math.abs(Math.sin(Date.now()/90))*7:Math.sin(Date.now()/280)*2.5;
+x.fillStyle='rgba(0,0,0,.5)';x.beginPath();x.ellipse(p.x,318,52,10,0,0,7);x.fill();
+x.save();x.translate(p.x,p.y-bob);
+if(p.jatuh>0){p.jatuh--;x.rotate(a*-1.35);x.translate(0,-18)}
+x.scale(a,1);
+if(sprite){if(gelap)x.filter='brightness(.55) saturate(.4)';x.drawImage(sprite,-62,-196,124,196);x.filter='none'}
+else{x.font='110px Arial';x.fillText('🤼',-55,-40)}
+x.restore();x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(nama,p.x-30,p.jatuh>0?252:88);
+if(p.jatuh>0){x.font='20px Arial';x.fillText('😵💫',p.x-16,272)}}
+function arena(){x.fillStyle='#1a0033';x.fillRect(0,0,520,340);
+x.fillStyle='#000';x.fillRect(165,8,190,58);x.strokeStyle='#f0f';x.lineWidth=3;x.strokeRect(165,8,190,58);
+x.fillStyle='#ffeb3b';x.font='bold 24px Arial';x.fillText('SMACK',205,34);x.fillText('DOWN!',212,58);
+for(let i=0;i<100;i++){let px=(i*37)%520,py=76+(i*23)%62+Math.sin(Date.now()/200+i)*2.5;
+bulat(px,py,5.5,['#ffccbc','#ffe082','#ce93d8','#90caf9'][i%4]);
+x.fillStyle=['#c62828','#1565c0','#2e7d32','#6a1b9a'][i%4];x.fillRect(px-5,py+5,10,8)}
+x.fillStyle='#5c6bc0';x.beginPath();x.moveTo(28,284);x.lineTo(492,284);x.lineTo(512,326);x.lineTo(8,326);x.fill();
+x.fillStyle='rgba(255,255,255,.4)';x.font='bold 24px Arial';x.fillText('BREE',226,314);
+[40,480].forEach(px=>{x.fillStyle='#ccc';x.fillRect(px-6,166,12,122);x.fillStyle='#c62828';x.fillRect(px-11,182,22,30);bulat(px,162,10,'#ffeb3b')});
+['#f44336','#fff','#2196F3'].forEach((w,i)=>garis(40,192+i*30,480,192+i*30,w,5))}
+function loop(){x.save();if(goyang>0){x.translate((Math.random()-.5)*goyang,(Math.random()-.5)*goyang);goyang--}
+arena();p1.jalan=kiri
