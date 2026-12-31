@@ -10,13 +10,18 @@
 <div id="Home"><div class="card"><h2>🏠 Rumah</h2><p id="ring"></p></div></div>
 <div id="Stok" style="display:none"><div class="card"><h2>📦 Stok</h2>
 <button class="u" onclick="scan()">📷 Scan Barcode</button><video id="vid" autoplay style="display:none"></video>
-<button class="m" id="stop" style="display:none" onclick="stopScan()">Stop</button><p id="hasil"></p>
+<button class="m" id="stop" style="display:none" onclick="stopScan()">Stop</button>
+<label>📅 Tanggal Transaksi</label><input id="tanggal" type="date">
+<p>🕐 Jam Transaksi: <b id="jamTransaksi"></b></p>
 <input id="kode" placeholder="Kode"><input id="nama" placeholder="Nama Barang">
 <input id="awal" type="number" placeholder="Stok Awal"><input id="masuk" type="number" placeholder="Stok Masuk">
 <input id="terjual" type="number" placeholder="Terjual" oninput="hitung()"><input id="harga" type="number" placeholder="Harga" oninput="hitung()">
 <h3 id="totalHarga">Total Harga Terjual: Rp0</h3>
 <button onclick="simpan()">💾 Simpan</button><button class="o" onclick="excel()">📥 Download Excel</button></div>
-<div class="card"><h3>Data Stok</h3><div id="daftar"></div><b id="total"></b></div></div>
+<div class="card"><h3>Rekap Per Tanggal</h3>
+<input id="filterTgl" type="date" onchange="tampil()">
+<button class="b" onclick="filterTgl.value='';tampil()">Lihat Semua Tanggal</button>
+<div id="daftar"></div><b id="total"></b></div></div>
 <div id="Absen" style="display:none"><div class="card"><h2>🕐 Absen</h2><p id="jam"></p><p id="gps"></p>
 <button class="b" onclick="gpsKu()">📍 GPS / Google Maps</button>
 <input id="namaAbsen" placeholder="Nama"><input type="file" accept="image/*" capture="environment" onchange="prev(event)">
@@ -24,29 +29,41 @@
 <button onclick="absenku('Masuk')">✅ Masuk</button><button class="m" onclick="absenku('Pulang')">🏠 Pulang</button></div>
 <div class="card"><h3>Riwayat Absen</h3><div id="daftarAbsen"></div></div></div></div>
 <script>
-let $=i=>document.getElementById(i),data=[],abs=[],foto='',lat='',lng='',st=null,jalan=false;
+let $=i=>document.getElementById(i),data=[],abs=[],foto='',lat='',lng='',st=null,jalan=false,edit=-1;
 try{data=JSON.parse(localStorage.stok||'[]');abs=JSON.parse(localStorage.absen||'[]')}catch(e){}
 let rp=n=>'Rp'+(+n||0).toLocaleString('id-ID'),lokal=()=>{localStorage.stok=JSON.stringify(data);localStorage.absen=JSON.stringify(abs)};
+let tglIndo=s=>s?new Date(s+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'-';
+$('tanggal').value=new Date().toLocaleDateString('en-CA');
 function loginKu(){if($('user').value=='bree'&&$('pass').value=='bree123'){sessionStorage.login=1;$('login').style.display='none';$('app').style.display='block'}else $('salah').innerText='Salah bree'}
 function logoutKu(){sessionStorage.removeItem('login');location.reload()}
 if(sessionStorage.login){$('login').style.display='none';$('app').style.display='block'}
 function menu(m){['Home','Stok','Absen'].forEach(x=>$(x).style.display=x==m?'block':'none');if(m=='Absen')gpsKu()}
 function hitung(){$('totalHarga').innerText='Total Harga Terjual: '+rp((+$('terjual').value||0)*(+$('harga').value||0))}
-function isi(x){$('kode').value=x.kode;$('nama').value=x.nama;$('harga').value=x.harga;$('awal').value='';$('masuk').value='';$('terjual').value='';hitung()}
-function simpan(){let x=data.find(x=>x.kode==$('kode').value.trim()&&$('kode').value.trim());
-if(!x){if(!$('nama').value)return alert('Isi nama bree');x={kode:$('kode').value.trim()||'BRG'+Date.now().toString().slice(-8)};data.push(x)}
-x.nama=$('nama').value;x.awal=+$('awal').value||0;x.masuk=+$('masuk').value||0;x.terjual=+$('terjual').value||0;x.harga=+$('harga').value||0;x.sisa=x.awal+x.masuk-x.terjual;x.totalTerjual=x.terjual*x.harga;
-lokal();tampil();alert('Tersimpan '+x.nama+' sisa '+x.sisa+' total terjual '+rp(x.totalTerjual))}
-function tampil(){let h='',t=0;data.forEach((x,i)=>{x.totalTerjual=x.terjual*x.harga;t+=x.totalTerjual;h+='<p><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Awal '+x.awal+' Masuk '+x.masuk+' Terjual '+x.terjual+' Sisa <b>'+x.sisa+'</b><br>Harga '+rp(x.harga)+'<br>Total Harga Terjual: <b>'+rp(x.totalTerjual)+'</b><button class="b" onclick="isi(data['+i+'])">Edit</button><button class="o" onclick="excel()">📥 Excel</button><button class="m" onclick="data.splice('+i+',1);lokal();tampil()">Hapus</button></p>'});
-$('daftar').innerHTML=h;$('total').innerText='Total Semua Harga Terjual: '+rp(t);$('ring').innerText=data.length+' Barang '+abs.length+' Absen Total Terjual '+rp(t);
+function isi(i){let x=data[i];edit=i;$('tanggal').value=x.tanggal||new Date().toLocaleDateString('en-CA');$('kode').value=x.kode;$('nama').value=x.nama;$('awal').value=x.awal;$('masuk').value=x.masuk;$('terjual').value=x.terjual;$('harga').value=x.harga;hitung();scrollTo(0,0)}
+function simpan(){if(!$('nama').value)return alert('Isi nama bree');if(!$('tanggal').value)return alert('Isi tanggal bree');
+let now=new Date(),x=edit>=0?data[edit]:{};
+x.tanggal=$('tanggal').value;x.jam=now.toLocaleTimeString('id-ID');x.waktu=tglIndo(x.tanggal)+' '+x.jam;
+x.kode=$('kode').value.trim()||'BRG'+Date.now().toString().slice(-8);x.nama=$('nama').value;
+x.awal=+$('awal').value||0;x.masuk=+$('masuk').value||0;x.terjual=+$('terjual').value||0;x.harga=+$('harga').value||0;
+x.sisa=x.awal+x.masuk-x.terjual;x.totalTerjual=x.terjual*x.harga;
+if(edit<0)data.unshift(x);edit=-1;lokal();tampil();
+alert('Tersimpan\n'+x.waktu+'\n'+x.nama+' sisa '+x.sisa+' total terjual '+rp(x.totalTerjual))}
+function tampil(){let f=$('filterTgl').value,h='',t=0;
+data.forEach((x,i)=>{if(f&&x.tanggal!=f)return;x.totalTerjual=x.terjual*x.harga;t+=x.totalTerjual;
+h+='<p>📅 <b>'+tglIndo(x.tanggal)+'</b><br>🕐 Jam Transaksi: <b>'+(x.jam||'-')+'</b><br><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Awal '+x.awal+' Masuk '+x.masuk+' Terjual '+x.terjual+' Sisa <b>'+x.sisa+'</b><br>Harga '+rp(x.harga)+'<br>Total Harga Terjual: <b>'+rp(x.totalTerjual)+'</b><button class="b" onclick="isi('+i+')">Edit</button><button class="o" onclick="excel()">📥 Excel</button><button class="m" onclick="data.splice('+i+',1);lokal();tampil()">Hapus</button></p><hr>'});
+$('daftar').innerHTML=h||'Belum ada data tanggal ini bree';
+$('total').innerText=(f?'Total '+tglIndo(f):'Total Semua')+': '+rp(t);
+$('ring').innerText=data.length+' Transaksi '+abs.length+' Absen Total Terjual '+rp(data.reduce((a,x)=>a+x.terjual*x.harga,0));
 data.forEach((x,i)=>{try{JsBarcode('#bc'+i,x.kode,{height:50})}catch(e){}});
-h='';abs.forEach((x,i)=>h+='<p><b>'+x.jenis+'</b> '+x.nama+'<br>'+x.tgl+'<br><a href="https://maps.google.com/?q='+x.lat+','+x.lng+'">📍 Maps</a><br><img src="'+x.foto+'"></p>');
+h='';abs.forEach(x=>h+='<p><b>'+x.jenis+'</b> '+x.nama+'<br>'+x.tgl+'<br><a href="https://maps.google.com/?q='+x.lat+','+x.lng+'">📍 Maps</a><br><img src="'+x.foto+'"></p>');
 $('daftarAbsen').innerHTML=h}
-function excel(){let c='Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga,TotalHargaTerjual\n';data.forEach(x=>c+=[x.kode,x.nama,x.awal,x.masuk,x.terjual,x.sisa,x.harga,x.terjual*x.harga]+'\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c]));a.download='stok.csv';a.click()}
+function excel(){let f=$('filterTgl').value,c='Tanggal,JamTransaksi,Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga,TotalHargaTerjual\n';
+data.forEach(x=>{if(f&&x.tanggal!=f)return;c+=[x.tanggal,x.jam||'',x.kode,x.nama,x.awal,x.masuk,x.terjual,x.sisa,x.harga,x.terjual*x.harga]+'\n'});
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c]));a.download='stok-'+(f||'semua')+'.csv';a.click()}
 async function scan(){st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('vid').srcObject=st;$('vid').style.display='block';$('stop').style.display='block';jalan=true;let d=new BarcodeDetector({formats:['code_128','ean_13','qr_code']});
-let cek=async()=>{if(!jalan)return;let h=await d.detect($('vid')).catch(()=>[]);if(h.length){stopScan();let x=data.find(x=>x.kode==h[0].rawValue);if(x){isi(x);alert('Ketemu '+x.nama)}else $('kode').value=h[0].rawValue;return}requestAnimationFrame(cek)};cek()}
+let cek=async()=>{if(!jalan)return;let h=await d.detect($('vid')).catch(()=>[]);if(h.length){stopScan();let i=data.findIndex(x=>x.kode==h[0].rawValue);if(i>=0){isi(i);alert('Ketemu '+data[i].nama)}else $('kode').value=h[0].rawValue;return}requestAnimationFrame(cek)};cek()}
 function stopScan(){jalan=false;if(st)st.getTracks().forEach(t=>t.stop());$('vid').style.display='none';$('stop').style.display='none'}
-setInterval(()=>$('jam').innerText=new Date().toLocaleString('id-ID'),1000);
+setInterval(()=>{let n=new Date().toLocaleString('id-ID');$('jam').innerText=n;$('jamTransaksi').innerText=new Date().toLocaleTimeString('id-ID')},1000);
 function gpsKu(){navigator.geolocation.getCurrentPosition(p=>{lat=p.coords.latitude.toFixed(6);lng=p.coords.longitude.toFixed(6);$('gps').innerHTML='<a href="https://maps.google.com/?q='+lat+','+lng+'">📍 '+lat+','+lng+'</a>'},()=>$('gps').innerText='GPS gagal',{enableHighAccuracy:true})}
 function prev(e){let f=e.target.files[0],img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=500;c.height=img.height*500/img.width;let x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);x.fillStyle='#000a';x.fillRect(0,c.height-50,c.width,50);x.fillStyle='#fff';x.fillText(new Date().toLocaleString('id-ID')+' GPS '+lat+','+lng,10,c.height-20);foto=c.toDataURL('image/jpeg',.7);$('fotoPrev').src=foto;$('fotoPrev').style.display='block'};img.src=URL.createObjectURL(f);gpsKu()}
 function absenku(j){if(!$('namaAbsen').value||!foto||!lat)return alert('Nama+foto+GPS dulu bree');abs.unshift({jenis:j,nama:$('namaAbsen').value,tgl:new Date().toLocaleString('id-ID'),foto:foto,lat:lat,lng:lng});lokal();tampil();alert('Absen '+j+' tersimpan')}
