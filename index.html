@@ -17,7 +17,7 @@
 <input id="awal" type="number" placeholder="Stok Awal" oninput="hitung()"><input id="masuk" type="number" placeholder="Stok Masuk" oninput="hitung()">
 <input id="terjual" type="number" placeholder="Terjual" oninput="hitung()"><input id="harga" type="number" placeholder="Harga" oninput="hitung()">
 <div class="rincian" id="rincian"></div>
-<button onclick="simpan()">💾 Simpan</button></div>
+<button onclick="simpan()">💾 Simpan</button><p id="pesan" style="color:green;font-weight:bold"></p></div>
 <div class="card"><h3>📅 Rekap Tanggal</h3>
 <label>Dari Tanggal</label><input id="dariTgl" type="date" onchange="tampil()">
 <label>Sampai Tanggal</label><input id="sampaiTgl" type="date" onchange="tampil()">
@@ -34,7 +34,9 @@
 <script>
 let $=i=>document.getElementById(i),data=[],abs=[],foto='',lat='',lng='',st=null,jalan=false,edit=-1;
 try{data=JSON.parse(localStorage.stok||'[]');abs=JSON.parse(localStorage.absen||'[]')}catch(e){}
-let rp=n=>'Rp'+(+n||0).toLocaleString('id-ID'),lokal=()=>{localStorage.stok=JSON.stringify(data);localStorage.absen=JSON.stringify(abs)};
+let rp=n=>'Rp'+(+n||0).toLocaleString('id-ID');
+function lokal(){try{localStorage.stok=JSON.stringify(data)}catch(e){alert('Penyimpanan penuh bree')}
+try{localStorage.absen=JSON.stringify(abs)}catch(e){abs=abs.slice(0,5);try{localStorage.absen=JSON.stringify(abs)}catch(e2){localStorage.removeItem('absen')}}}
 let tglIndo=s=>s?new Date(s+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'-';
 $('tanggal').value=new Date().toLocaleDateString('en-CA');
 function lolos(x){let d=$('dariTgl').value,s=$('sampaiTgl').value;if(d&&x.tanggal<d)return false;if(s&&x.tanggal>s)return false;return true}
@@ -46,16 +48,20 @@ function menu(m){['Home','Stok','Absen'].forEach(x=>$(x).style.display=x==m?'blo
 function hitung(){let a=+$('awal').value||0,m=+$('masuk').value||0,t=+$('terjual').value||0,h=+$('harga').value||0,tot=a+m,sisa=tot-t;
 $('rincian').innerHTML='Stok Awal: <b>'+a+'</b><br>Stok Masuk: <b>'+m+'</b> = <b>'+rp(m*h)+'</b><br>Total Stok: <b>'+tot+'</b> = <b>'+rp(tot*h)+'</b><br>Terjual: <b>'+t+'</b> = <b>'+rp(t*h)+'</b><br>Sisa Stok: <b>'+sisa+'</b> = <b>'+rp(sisa*h)+'</b>'}
 function isi(i){let x=data[i];edit=i;$('tanggal').value=x.tanggal||new Date().toLocaleDateString('en-CA');$('kode').value=x.kode;$('nama').value=x.nama;$('awal').value=x.awal;$('masuk').value=x.masuk;$('terjual').value=x.terjual;$('harga').value=x.harga;hitung();scrollTo(0,0)}
-function simpan(){if(!$('nama').value)return alert('Isi nama bree');if(!$('tanggal').value)return alert('Isi tanggal bree');
+function simpan(){try{
+if(!$('nama').value.trim()){alert('Nama Barang masih kosong bree, isi dulu ya');$('nama').focus();$('nama').scrollIntoView();return}
+if(!$('tanggal').value){alert('Tanggal masih kosong bree');return}
 let now=new Date(),x=edit>=0?data[edit]:{};
 x.tanggal=$('tanggal').value;x.jam=now.toLocaleTimeString('id-ID');
-x.kode=$('kode').value.trim()||'BRG'+Date.now().toString().slice(-8);x.nama=$('nama').value;
+x.kode=$('kode').value.trim()||'BRG'+Date.now().toString().slice(-8);x.nama=$('nama').value.trim();
 x.awal=+$('awal').value||0;x.masuk=+$('masuk').value||0;x.terjual=+$('terjual').value||0;x.harga=+$('harga').value||0;
 x.totalStok=x.awal+x.masuk;x.sisa=x.totalStok-x.terjual;x.totalMasuk=x.masuk*x.harga;x.totalTerjual=x.terjual*x.harga;x.totalSisa=x.sisa*x.harga;
 if(edit<0)data.unshift(x);edit=-1;lokal();tampil();
-alert('Tersimpan\n'+tglIndo(x.tanggal)+' '+x.jam+'\n'+x.nama+'\nTotal Stok '+x.totalStok+'\nSisa '+x.sisa+' = '+rp(x.totalSisa))}
+$('pesan').innerText='✅ Tersimpan '+x.nama+' '+tglIndo(x.tanggal)+' '+x.jam;
+alert('✅ Tersimpan bree\n'+tglIndo(x.tanggal)+' '+x.jam+'\n'+x.nama+'\nTotal Stok '+x.totalStok+'\nSisa '+x.sisa+' = '+rp(x.totalSisa));
+}catch(e){alert('Error bree: '+e.message)}}
 function tampil(){let h='',jml=0,T={awal:0,masuk:0,totalStok:0,terjual:0,sisa:0,masukRp:0,terjualRp:0,sisaRp:0};
-[...data].sort((a,b)=>(a.tanggal+a.jam).localeCompare(b.tanggal+b.jam)).forEach(x=>{if(!lolos(x))return;let i=data.indexOf(x);jml++;
+[...data].sort((a,b)=>((a.tanggal||'')+(a.jam||'')).localeCompare((b.tanggal||'')+(b.jam||''))).forEach(x=>{if(!lolos(x))return;let i=data.indexOf(x);jml++;
 x.totalStok=x.awal+x.masuk;x.sisa=x.totalStok-x.terjual;x.totalMasuk=x.masuk*x.harga;x.totalTerjual=x.terjual*x.harga;x.totalSisa=x.sisa*x.harga;
 T.awal+=x.awal;T.masuk+=x.masuk;T.totalStok+=x.totalStok;T.terjual+=x.terjual;T.sisa+=x.sisa;T.masukRp+=x.totalMasuk;T.terjualRp+=x.totalTerjual;T.sisaRp+=x.totalSisa;
 h+='<p>📅 <b>'+tglIndo(x.tanggal)+'</b><br>🕐 Jam Transaksi: <b>'+(x.jam||'-')+'</b><br><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Harga '+rp(x.harga)+'</p><div class="rincian">Stok Awal: <b>'+x.awal+'</b><br>Stok Masuk: <b>'+x.masuk+'</b> = <b>'+rp(x.totalMasuk)+'</b><br>Total Stok: <b>'+x.totalStok+'</b><br>Terjual: <b>'+x.terjual+'</b> = <b>'+rp(x.totalTerjual)+'</b><br>Sisa Stok: <b>'+x.sisa+'</b> = <b>'+rp(x.totalSisa)+'</b></div><button class="b" onclick="isi('+i+')">Edit</button><button class="m" onclick="data.splice('+i+',1);lokal();tampil()">Hapus</button><hr>'});
@@ -66,7 +72,7 @@ data.forEach((x,i)=>{try{JsBarcode('#bc'+i,x.kode,{height:50})}catch(e){}});
 h='';abs.forEach(x=>h+='<p><b>'+x.jenis+'</b> '+x.nama+'<br>'+x.tgl+'<br><a href="https://maps.google.com/?q='+x.lat+','+x.lng+'">📍 Maps</a><br><img src="'+x.foto+'"></p>');
 $('daftarAbsen').innerHTML=h}
 function excel(){let d=$('dariTgl').value,s=$('sampaiTgl').value,c='Tanggal,JamTransaksi,Kode,Nama,Harga,StokAwal,StokMasuk,TotalHargaMasuk,TotalStok,Terjual,TotalHargaTerjual,SisaStok,TotalHargaSisa\n',jml=0;
-[...data].sort((a,b)=>(a.tanggal+a.jam).localeCompare(b.tanggal+b.jam)).forEach(x=>{if(!lolos(x))return;jml++;let tot=x.awal+x.masuk,sisa=tot-x.terjual;c+=[x.tanggal,x.jam||'',x.kode,x.nama,x.harga,x.awal,x.masuk,x.masuk*x.harga,tot,x.terjual,x.terjual*x.harga,sisa,sisa*x.harga]+'\n'});
+[...data].sort((a,b)=>((a.tanggal||'')+(a.jam||'')).localeCompare((b.tanggal||'')+(b.jam||''))).forEach(x=>{if(!lolos(x))return;jml++;let tot=x.awal+x.masuk,sisa=tot-x.terjual;c+=[x.tanggal,x.jam||'',x.kode,x.nama,x.harga,x.awal,x.masuk,x.masuk*x.harga,tot,x.terjual,x.terjual*x.harga,sisa,sisa*x.harga]+'\n'});
 if(!jml)return alert('Gak ada data di tanggal itu bree');
 let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c]));a.download='stok-'+(d||'awal')+'-sd-'+(s||'akhir')+'.csv';a.click()}
 async function scan(){st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('vid').srcObject=st;$('vid').style.display='block';$('stop').style.display='block';jalan=true;let d=new BarcodeDetector({formats:['code_128','ean_13','qr_code']});
