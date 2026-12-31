@@ -30,9 +30,7 @@ video{width:100%;border-radius:10px;display:none}
 <button id="menuStok" onclick="menu('stok')">📦 Stok</button>
 <button id="menuAbsen" onclick="menu('absen')">🕐 Absen</button>
 </div>
-
 <div id="halHome"><div class="card"><h2>🏠 Rumah</h2><div class="ringkasan" id="ringkasan"></div></div></div>
-
 <div id="halStok" style="display:none">
 <div class="card">
 <h2>📦 Input Stok</h2>
@@ -53,7 +51,6 @@ video{width:100%;border-radius:10px;display:none}
 <div class="card"><h3>Data Stok + Barcode</h3><div id="daftar"></div><p><b>Total Penjualan: <span id="total">Rp0</span></b></p></div>
 <div class="card"><h3>Riwayat</h3><div id="riwayat"></div></div>
 </div>
-
 <div id="halAbsen" style="display:none">
 <div class="card">
 <h2>🕐 Absen In / Out</h2>
@@ -68,7 +65,6 @@ video{width:100%;border-radius:10px;display:none}
 </div>
 <div class="card"><h3>Riwayat Absen</h3><div id="daftarAbsen"></div></div>
 </div>
-
 <script>
 let data=JSON.parse(localStorage.getItem('stok')||'[]');
 let riwayat=JSON.parse(localStorage.getItem('riwayat')||'[]');
@@ -76,7 +72,6 @@ let absen=JSON.parse(localStorage.getItem('absen')||'[]');
 let fotoData='',lat='',lng='',akurasi='',streamScan=null,scanJalan=false;
 data.forEach(function(x){if(!x.kode)x.kode='BRG'+Math.floor(10000000+Math.random()*90000000);});
 localStorage.setItem('stok',JSON.stringify(data));
-
 function menu(m){
 document.getElementById('halHome').style.display=m==='home'?'block':'none';
 document.getElementById('halStok').style.display=m==='stok'?'block':'none';
@@ -103,33 +98,28 @@ data.push(item);localStorage.setItem('stok',JSON.stringify(data));
 riwayat.unshift({tgl:new Date().toLocaleString('id-ID'),nama:item.nama,sisa:item.sisa,terjual:item.terjual});
 localStorage.setItem('riwayat',JSON.stringify(riwayat));
 ['kode','nama','awal','masuk','terjual','harga'].forEach(function(id){document.getElementById(id).value='';});
-tampil();tampilRiwayat();ringkasan();alert('✅ Tersimpan bree! Barcode: '+kode);
+tampil();tampilRiwayat();ringkasan();alert('Tersimpan bree! Barcode: '+kode);
 }
 function terjualSatu(i){
 let x=data[i];
-if(x.sisa<=0){alert('⚠️ Stok '+x.nama+' habis bree!');return;}
+if(x.sisa<=0){alert('Stok '+x.nama+' habis bree!');return;}
 x.terjual++;x.sisa--;
 localStorage.setItem('stok',JSON.stringify(data));
 riwayat.unshift({tgl:new Date().toLocaleString('id-ID'),nama:x.nama,sisa:x.sisa,terjual:x.terjual});
 localStorage.setItem('riwayat',JSON.stringify(riwayat));
 tampil();tampilRiwayat();ringkasan();
-document.getElementById('hasilScan').innerText='✅ Terjual: '+x.nama+' | Sisa: '+x.sisa+' | '+rupiah(x.harga);
-alert('✅ Terjual +1\n'+x.nama+'\nSisa stok: '+x.sisa+'\nHarga: '+rupiah(x.harga));
+document.getElementById('hasilScan').innerText='Terjual: '+x.nama+' | Sisa: '+x.sisa+' | '+rupiah(x.harga);
+alert('Terjual +1\n'+x.nama+'\nSisa stok: '+x.sisa+'\nHarga: '+rupiah(x.harga));
 }
 function tampil(){
 let h='',total=0;
 data.forEach(function(x,i){
 total+=x.terjual*x.harga;
-h+='<div class="item"><b>'+x.nama+'</b><br>Kode: '+x.kode+'<br><svg id="bc'+i+'"></svg><br>Awal: '+x.awal+' | Masuk: '+x.masuk+' | Terjual: '+x.terjual+'<br>Sisa: <b>'+x.sisa+'</b> | Harga: '+rupiah(x.harga)+'<br><button class="ungu" onclick="terjualSatu('+i+')">🛒 Terjual +1</button><button class="biru" onclick="cetakBarcode('+i+')">🖨️ Cetak Barcode</button><button class="merah" onclick="hapus('+i+')">Hapus</button></div>';
+h+='<div class="item"><b>'+x.nama+'</b><br>Kode: '+x.kode+'<br><svg id="bc'+i+'"></svg><br>Awal: '+x.awal+' | Masuk: '+x.masuk+' | Terjual: '+x.terjual+'<br>Sisa: <b>'+x.sisa+'</b> | Harga: '+rupiah(x.harga)+'<br><button class="ungu" onclick="terjualSatu('+i+')">Terjual +1</button><button class="merah" onclick="hapus('+i+')">Hapus</button></div>';
 });
 document.getElementById('daftar').innerHTML=h||'Belum ada data';
 document.getElementById('total').innerText=rupiah(total);
 data.forEach(function(x,i){try{JsBarcode('#bc'+i,x.kode,{format:'CODE128',width:2,height:60,displayValue:true});}catch(e){}});
-}
-function cetakBarcode(i){
-let x=data[i];let w=window.open('','_blank');
-w.document.write('<html><body style="text-align:center;font-family:Arial"><h2>'+x.nama+'</h2><p>'+rupiah(x.harga)+'</p>'+document.getElementById('bc'+i).outerHTML+'<script>window.print()<\/script></body></html>');
-w.document.close();
 }
 function hapus(i){data.splice(i,1);localStorage.setItem('stok',JSON.stringify(data));tampil();ringkasan();}
 function tampilRiwayat(){
@@ -163,11 +153,7 @@ if(hasil.length){
 let kode=hasil[0].rawValue;stopScan();
 let i=data.findIndex(function(x){return x.kode===kode;});
 if(i>=0){terjualSatu(i);}
-else{
-document.getElementById('kode').value=kode;
-document.getElementById('hasilScan').innerText='Barcode baru: '+kode+', isi nama barangnya bree';
-alert('Barcode baru bree, isi nama + stok + harga, terus Simpan. Scan berikutnya langsung terjual +1');
-}
+else{document.getElementById('kode').value=kode;document.getElementById('hasilScan').innerText='Barcode baru: '+kode+', isi nama barangnya bree';alert('Barcode baru bree, isi nama + stok + harga, terus Simpan.');}
 return;
 }
 }catch(e){}
@@ -182,7 +168,53 @@ if(streamScan){streamScan.getTracks().forEach(function(t){t.stop();});streamScan
 let v=document.getElementById('videoScan');if(v)v.style.display='none';
 let b=document.getElementById('btnStopScan');if(b)b.style.display='none';
 }
-setInterval(function(){document.getElementById('jam').innerText='🕐 '+new Date().toLocaleString('id-ID');},1000);
+setInterval(function(){document.getElementById('jam').innerText=new Date().toLocaleString('id-ID');},1000);
 function ambilGPS(){
 let el=document.getElementById('gps');
-if(!navigator.geolocation){
+if(!navigator.geolocation){el.innerText='GPS tidak didukung';return;}
+el.innerText='Mencari GPS...';
+navigator.geolocation.getCurrentPosition(function(pos){
+lat=pos.coords.latitude.toFixed(6);lng=pos.coords.longitude.toFixed(6);akurasi=Math.round(pos.coords.accuracy);
+el.innerHTML='GPS Aktif: '+lat+', '+lng+'<br>Akurasi: '+akurasi+' meter<br><a href="https://maps.google.com/?q='+lat+','+lng+'" target="_blank">Buka di Google Maps</a>';
+},function(){el.innerText='GPS gagal: izinkan lokasi di browser bree';},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+function previewFoto(e){
+let file=e.target.files[0];if(!file)return;ambilGPS();
+let img=new Image();
+img.onload=function(){
+let c=document.createElement('canvas');c.width=600;c.height=img.height*600/img.width;
+let ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(0,c.height-65,c.width,65);
+ctx.fillStyle='white';ctx.font='19px Arial';
+ctx.fillText(new Date().toLocaleString('id-ID'),10,c.height-38);
+ctx.fillText('GPS: '+(lat?lat+', '+lng:'belum aktif'),10,c.height-14);
+fotoData=c.toDataURL('image/jpeg',0.7);
+let p=document.getElementById('preview');p.src=fotoData;p.style.display='block';
+};
+img.src=URL.createObjectURL(file);
+}
+function simpanAbsen(jenis){
+let nama=document.getElementById('namaAbsen').value.trim();
+if(!nama){alert('Isi nama dulu bree!');return;}
+if(!fotoData){alert('Foto dulu bree!');return;}
+if(!lat){alert('GPS belum aktif bree');ambilGPS();return;}
+absen.unshift({tgl:new Date().toLocaleString('id-ID'),jenis:jenis,nama:nama,foto:fotoData,lat:lat,lng:lng,akurasi:akurasi});
+localStorage.setItem('absen',JSON.stringify(absen));
+fotoData='';document.getElementById('foto').value='';document.getElementById('preview').style.display='none';
+renderAbsen();ringkasan();alert('Absen '+jenis+' + GPS tersimpan bree!');
+}
+function renderAbsen(){
+let h='';
+absen.forEach(function(x,i){
+h+='<div class="item"><b>'+x.jenis+'</b> - '+x.nama+'<br>'+x.tgl;
+if(x.lat)h+='<br>'+x.lat+', '+x.lng+' (akurasi '+x.akurasi+'m)<br><a href="https://maps.google.com/?q='+x.lat+','+x.lng+'" target="_blank">Buka Lokasi di Maps</a>';
+if(x.foto)h+='<br><img src="'+x.foto+'" style="max-width:100%;border-radius:10px;margin-top:8px">';
+h+='<br><button class="merah" onclick="hapusAbsen('+i+')">Hapus</button></div>';
+});
+document.getElementById('daftarAbsen').innerHTML=h||'Belum ada absen';
+}
+function hapusAbsen(i){absen.splice(i,1);localStorage.setItem('absen',JSON.stringify(absen));renderAbsen();ringkasan();}
+tampil();tampilRiwayat();renderAbsen();ringkasan();
+</script>
+</body>
+</html>
