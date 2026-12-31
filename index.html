@@ -1,45 +1,44 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-<style>body{font-family:Arial;padding:15px;background:url('IMG-20261231-WA0908.jpg') center/cover fixed;min-height:100vh}button,input{width:100%;padding:13px;margin:6px 0;border-radius:9px;box-sizing:border-box;font-size:16px}button{background:#25D366;color:#fff;border:0;font-weight:bold}.b{background:#2196F3}.m{background:#f44336}.o{background:#ff9800}.u{background:#9c27b0}.card{background:#fffffff2;padding:15px;border-radius:12px;margin:12px 0}h1{color:#fff;text-shadow:2px 2px 5px #000}#login{position:fixed;left:50%;transform:translateX(-50%);width:150px;bottom:5px}#login .card{margin:0;padding:6px;background:#ffffffcc;border-radius:8px}#login input,#login button{padding:5px;margin:2px 0;font-size:11px;border-radius:6px}img,video,svg{max-width:100%}.rincian{background:#e8f5e9;padding:10px;border-radius:8px;line-height:1.7}</style></head><body>
+<style>body{font-family:Arial;padding:15px;background:url('IMG-20261231-WA0908.jpg') center/cover;min-height:100vh}button,input{width:100%;padding:13px;margin:6px 0;border-radius:9px;box-sizing:border-box;font-size:16px;position:relative;z-index:5}button{background:#25D366;color:#fff;border:0;font-weight:bold}.b{background:#2196F3}.m{background:#f44336}.o{background:#ff9800}.u{background:#9c27b0}.card{background:#fffffff2;padding:15px;border-radius:12px;margin:12px 0;position:relative;z-index:2}h1{color:#fff;text-shadow:2px 2px 5px #000}#login{position:fixed;left:50%;transform:translateX(-50%);width:150px;bottom:5px;z-index:99}#login .card{margin:0;padding:6px;background:#ffffffcc;border-radius:8px}#login input,#login button{padding:5px;margin:2px 0;font-size:11px;border-radius:6px}img,video,svg{max-width:100%}.rincian{background:#e8f5e9;padding:10px;border-radius:8px;line-height:1.7}</style></head><body>
 <div id="login"><div class="card">
 <input id="user" placeholder="Username"><input id="pass" type="password" placeholder="Password">
-<button onclick="loginKu()">🔐 LOGIN</button><p id="salah" style="color:red;margin:0;font-size:10px"></p></div></div>
+<button type="button" onclick="loginKu()">🔐 LOGIN</button><p id="salah" style="color:red;margin:0;font-size:10px"></p></div></div>
 <div id="app" style="display:none"><h1>BREE REPORT SELES</h1>
-<button onclick="menu('Home')">🏠 RUMAH BREE</button><button onclick="menu('Stok')">📦 Stok</button><button onclick="menu('Absen')">🕐 Absen</button>
-<button class="m" onclick="logoutKu()">🚪 Logout</button>
+<button type="button" onclick="menu('Home')">🏠 RUMAH BREE</button><button type="button" onclick="menu('Stok')">📦 Stok</button><button type="button" onclick="menu('Absen')">🕐 Absen</button>
+<button type="button" class="m" onclick="logoutKu()">🚪 Logout</button>
 <div id="Home"><div class="card"><h2>🏠 Rumah</h2><p id="ring"></p></div></div>
 <div id="Stok" style="display:none"><div class="card"><h2>📦 Stok</h2>
-<button class="u" onclick="scan()">📷 Scan Barcode</button><video id="vid" autoplay style="display:none"></video>
-<button class="m" id="stop" style="display:none" onclick="stopScan()">Stop</button>
+<button type="button" class="u" onclick="scan()">📷 Scan Barcode</button><video id="vid" autoplay style="display:none"></video>
+<button type="button" class="m" id="stop" style="display:none" onclick="stopScan()">Stop</button>
 <label>📅 Tanggal Transaksi</label><input id="tanggal" type="date">
 <p>🕐 Jam Transaksi: <b id="jamTransaksi"></b></p>
 <input id="kode" placeholder="Kode"><input id="nama" placeholder="Nama Barang">
 <input id="awal" type="number" placeholder="Stok Awal" oninput="hitung()"><input id="masuk" type="number" placeholder="Stok Masuk" oninput="hitung()">
 <input id="terjual" type="number" placeholder="Terjual" oninput="hitung()"><input id="harga" type="number" placeholder="Harga" oninput="hitung()">
 <div class="rincian" id="rincian"></div>
-<button onclick="simpan()">💾 Simpan</button><p id="pesan" style="color:green;font-weight:bold"></p></div>
+<button type="button" id="btnSimpan">💾 Simpan</button><p id="pesan" style="color:green;font-weight:bold"></p></div>
 <div class="card"><h3>📅 Rekap Tanggal</h3>
 <label>Dari Tanggal</label><input id="dariTgl" type="date" onchange="tampil()">
 <label>Sampai Tanggal</label><input id="sampaiTgl" type="date" onchange="tampil()">
-<button onclick="tampil()">🔍 Tarik Data</button>
-<button class="b" onclick="dariTgl.value='';sampaiTgl.value='';tampil()">Lihat Semua Tanggal</button>
-<button class="o" onclick="excel()">📥 Download Excel Sesuai Tanggal</button>
+<button type="button" onclick="tampil()">🔍 Tarik Data</button>
+<button type="button" class="b" onclick="dariTgl.value='';sampaiTgl.value='';tampil()">Lihat Semua Tanggal</button>
+<button type="button" class="o" onclick="excel()">📥 Download Excel Sesuai Tanggal</button>
 <div id="daftar"></div><div class="rincian" id="total"></div></div></div>
 <div id="Absen" style="display:none"><div class="card"><h2>🕐 Absen</h2><p id="jam"></p><p id="gps"></p>
-<button class="b" onclick="gpsKu()">📍 GPS / Google Maps</button>
+<button type="button" class="b" onclick="gpsKu()">📍 GPS / Google Maps</button>
 <input id="namaAbsen" placeholder="Nama"><input type="file" accept="image/*" capture="environment" onchange="prev(event)">
 <img id="fotoPrev" style="display:none">
-<button onclick="absenku('Masuk')">✅ Masuk</button><button class="m" onclick="absenku('Pulang')">🏠 Pulang</button></div>
+<button type="button" onclick="absenku('Masuk')">✅ Masuk</button><button type="button" class="m" onclick="absenku('Pulang')">🏠 Pulang</button></div>
 <div class="card"><h3>Riwayat Absen</h3><div id="daftarAbsen"></div></div></div></div>
 <script>
 let $=i=>document.getElementById(i),data=[],abs=[],foto='',lat='',lng='',st=null,jalan=false,edit=-1;
 try{data=JSON.parse(localStorage.stok||'[]');abs=JSON.parse(localStorage.absen||'[]')}catch(e){}
 let rp=n=>'Rp'+(+n||0).toLocaleString('id-ID');
-function lokal(){try{localStorage.stok=JSON.stringify(data)}catch(e){alert('Penyimpanan penuh bree')}
-try{localStorage.absen=JSON.stringify(abs)}catch(e){abs=abs.slice(0,5);try{localStorage.absen=JSON.stringify(abs)}catch(e2){localStorage.removeItem('absen')}}}
+function lokal(){try{localStorage.stok=JSON.stringify(data)}catch(e){}try{localStorage.absen=JSON.stringify(abs)}catch(e){abs=abs.slice(0,3);try{localStorage.absen=JSON.stringify(abs)}catch(e2){}}}
 let tglIndo=s=>s?new Date(s+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'-';
 $('tanggal').value=new Date().toLocaleDateString('en-CA');
-function lolos(x){let d=$('dariTgl').value,s=$('sampaiTgl').value;if(d&&x.tanggal<d)return false;if(s&&x.tanggal>s)return false;return true}
+function lolos(x){let d=$('dariTgl').value,s=$('sampaiTgl').value;return(!d||x.tanggal>=d)&&(!s||x.tanggal<=s)}
 function labelRange(){let d=$('dariTgl').value,s=$('sampaiTgl').value;if(d&&s)return tglIndo(d)+' s/d '+tglIndo(s);if(d)return 'Mulai '+tglIndo(d);if(s)return 'Sampai '+tglIndo(s);return 'SEMUA TANGGAL'}
 function loginKu(){if($('user').value=='bree'&&$('pass').value=='bree123'){sessionStorage.login=1;$('login').style.display='none';$('app').style.display='block'}else $('salah').innerText='Salah bree'}
 function logoutKu(){sessionStorage.removeItem('login');location.reload()}
@@ -48,39 +47,32 @@ function menu(m){['Home','Stok','Absen'].forEach(x=>$(x).style.display=x==m?'blo
 function hitung(){let a=+$('awal').value||0,m=+$('masuk').value||0,t=+$('terjual').value||0,h=+$('harga').value||0,tot=a+m,sisa=tot-t;
 $('rincian').innerHTML='Stok Awal: <b>'+a+'</b><br>Stok Masuk: <b>'+m+'</b> = <b>'+rp(m*h)+'</b><br>Total Stok: <b>'+tot+'</b> = <b>'+rp(tot*h)+'</b><br>Terjual: <b>'+t+'</b> = <b>'+rp(t*h)+'</b><br>Sisa Stok: <b>'+sisa+'</b> = <b>'+rp(sisa*h)+'</b>'}
 function isi(i){let x=data[i];edit=i;$('tanggal').value=x.tanggal||new Date().toLocaleDateString('en-CA');$('kode').value=x.kode;$('nama').value=x.nama;$('awal').value=x.awal;$('masuk').value=x.masuk;$('terjual').value=x.terjual;$('harga').value=x.harga;hitung();scrollTo(0,0)}
-function simpan(){try{
-if(!$('nama').value.trim()){alert('Nama Barang masih kosong bree, isi dulu ya');$('nama').focus();$('nama').scrollIntoView();return}
-if(!$('tanggal').value){alert('Tanggal masih kosong bree');return}
-let now=new Date(),x=edit>=0?data[edit]:{};
-x.tanggal=$('tanggal').value;x.jam=now.toLocaleTimeString('id-ID');
+function simpan(){alert('Tombol kepencet bree');
+if(!$('nama').value.trim()){alert('Nama Barang masih kosong bree');$('nama').focus();return}
+let x=edit>=0?data[edit]:{};x.tanggal=$('tanggal').value;x.jam=new Date().toLocaleTimeString('id-ID');
 x.kode=$('kode').value.trim()||'BRG'+Date.now().toString().slice(-8);x.nama=$('nama').value.trim();
 x.awal=+$('awal').value||0;x.masuk=+$('masuk').value||0;x.terjual=+$('terjual').value||0;x.harga=+$('harga').value||0;
-x.totalStok=x.awal+x.masuk;x.sisa=x.totalStok-x.terjual;x.totalMasuk=x.masuk*x.harga;x.totalTerjual=x.terjual*x.harga;x.totalSisa=x.sisa*x.harga;
+x.totalStok=x.awal+x.masuk;x.sisa=x.totalStok-x.terjual;
 if(edit<0)data.unshift(x);edit=-1;lokal();tampil();
-$('pesan').innerText='✅ Tersimpan '+x.nama+' '+tglIndo(x.tanggal)+' '+x.jam;
-alert('✅ Tersimpan bree\n'+tglIndo(x.tanggal)+' '+x.jam+'\n'+x.nama+'\nTotal Stok '+x.totalStok+'\nSisa '+x.sisa+' = '+rp(x.totalSisa));
-}catch(e){alert('Error bree: '+e.message)}}
+$('pesan').innerText='✅ Tersimpan '+x.nama+' '+x.jam;alert('✅ Tersimpan '+x.nama)}
+$('btnSimpan').addEventListener('click',simpan);
 function tampil(){let h='',jml=0,T={awal:0,masuk:0,totalStok:0,terjual:0,sisa:0,masukRp:0,terjualRp:0,sisaRp:0};
-[...data].sort((a,b)=>((a.tanggal||'')+(a.jam||'')).localeCompare((b.tanggal||'')+(b.jam||''))).forEach(x=>{if(!lolos(x))return;let i=data.indexOf(x);jml++;
-x.totalStok=x.awal+x.masuk;x.sisa=x.totalStok-x.terjual;x.totalMasuk=x.masuk*x.harga;x.totalTerjual=x.terjual*x.harga;x.totalSisa=x.sisa*x.harga;
-T.awal+=x.awal;T.masuk+=x.masuk;T.totalStok+=x.totalStok;T.terjual+=x.terjual;T.sisa+=x.sisa;T.masukRp+=x.totalMasuk;T.terjualRp+=x.totalTerjual;T.sisaRp+=x.totalSisa;
-h+='<p>📅 <b>'+tglIndo(x.tanggal)+'</b><br>🕐 Jam Transaksi: <b>'+(x.jam||'-')+'</b><br><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Harga '+rp(x.harga)+'</p><div class="rincian">Stok Awal: <b>'+x.awal+'</b><br>Stok Masuk: <b>'+x.masuk+'</b> = <b>'+rp(x.totalMasuk)+'</b><br>Total Stok: <b>'+x.totalStok+'</b><br>Terjual: <b>'+x.terjual+'</b> = <b>'+rp(x.totalTerjual)+'</b><br>Sisa Stok: <b>'+x.sisa+'</b> = <b>'+rp(x.totalSisa)+'</b></div><button class="b" onclick="isi('+i+')">Edit</button><button class="m" onclick="data.splice('+i+',1);lokal();tampil()">Hapus</button><hr>'});
-$('daftar').innerHTML=h||'Belum ada data di tanggal itu bree';
-$('total').innerHTML='<b>TOTAL '+labelRange()+'</b><br>Jumlah Transaksi: <b>'+jml+'</b><br>Total Stok Awal: <b>'+T.awal+'</b><br>Total Stok Masuk: <b>'+T.masuk+'</b> = <b>'+rp(T.masukRp)+'</b><br>Total Semua Stok: <b>'+T.totalStok+'</b><br>Total Terjual: <b>'+T.terjual+'</b> = <b>'+rp(T.terjualRp)+'</b><br>Total Sisa Stok: <b>'+T.sisa+'</b> = <b>'+rp(T.sisaRp)+'</b>';
-$('ring').innerText=data.length+' Transaksi '+abs.length+' Absen Total Terjual '+rp(data.reduce((a,x)=>a+x.terjual*x.harga,0));
+data.forEach((x,i)=>{if(!lolos(x))return;jml++;let tot=x.awal+x.masuk,sisa=tot-x.terjual;
+T.awal+=x.awal;T.masuk+=x.masuk;T.totalStok+=tot;T.terjual+=x.terjual;T.sisa+=sisa;T.masukRp+=x.masuk*x.harga;T.terjualRp+=x.terjual*x.harga;T.sisaRp+=sisa*x.harga;
+h+='<p>📅 <b>'+tglIndo(x.tanggal)+'</b><br>🕐 Jam: <b>'+(x.jam||'-')+'</b><br><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Harga '+rp(x.harga)+'</p><div class="rincian">Stok Awal: <b>'+x.awal+'</b><br>Stok Masuk: <b>'+x.masuk+'</b> = <b>'+rp(x.masuk*x.harga)+'</b><br>Total Stok: <b>'+tot+'</b><br>Terjual: <b>'+x.terjual+'</b> = <b>'+rp(x.terjual*x.harga)+'</b><br>Sisa Stok: <b>'+sisa+'</b> = <b>'+rp(sisa*x.harga)+'</b></div><button type="button" class="b" onclick="isi('+i+')">Edit</button><button type="button" class="m" onclick="data.splice('+i+',1);lokal();tampil()">Hapus</button><hr>'});
+$('daftar').innerHTML=h||'Belum ada data bree';
+$('total').innerHTML='<b>TOTAL '+labelRange()+'</b><br>Transaksi: <b>'+jml+'</b><br>Total Awal: <b>'+T.awal+'</b><br>Total Masuk: <b>'+T.masuk+'</b> = <b>'+rp(T.masukRp)+'</b><br>Total Stok: <b>'+T.totalStok+'</b><br>Total Terjual: <b>'+T.terjual+'</b> = <b>'+rp(T.terjualRp)+'</b><br>Total Sisa: <b>'+T.sisa+'</b> = <b>'+rp(T.sisaRp)+'</b>';
+$('ring').innerText=data.length+' Transaksi '+abs.length+' Absen';
 data.forEach((x,i)=>{try{JsBarcode('#bc'+i,x.kode,{height:50})}catch(e){}});
-h='';abs.forEach(x=>h+='<p><b>'+x.jenis+'</b> '+x.nama+'<br>'+x.tgl+'<br><a href="https://maps.google.com/?q='+x.lat+','+x.lng+'">📍 Maps</a><br><img src="'+x.foto+'"></p>');
-$('daftarAbsen').innerHTML=h}
-function excel(){let d=$('dariTgl').value,s=$('sampaiTgl').value,c='Tanggal,JamTransaksi,Kode,Nama,Harga,StokAwal,StokMasuk,TotalHargaMasuk,TotalStok,Terjual,TotalHargaTerjual,SisaStok,TotalHargaSisa\n',jml=0;
-[...data].sort((a,b)=>((a.tanggal||'')+(a.jam||'')).localeCompare((b.tanggal||'')+(b.jam||''))).forEach(x=>{if(!lolos(x))return;jml++;let tot=x.awal+x.masuk,sisa=tot-x.terjual;c+=[x.tanggal,x.jam||'',x.kode,x.nama,x.harga,x.awal,x.masuk,x.masuk*x.harga,tot,x.terjual,x.terjual*x.harga,sisa,sisa*x.harga]+'\n'});
-if(!jml)return alert('Gak ada data di tanggal itu bree');
-let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c]));a.download='stok-'+(d||'awal')+'-sd-'+(s||'akhir')+'.csv';a.click()}
-async function scan(){st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('vid').srcObject=st;$('vid').style.display='block';$('stop').style.display='block';jalan=true;let d=new BarcodeDetector({formats:['code_128','ean_13','qr_code']});
-let cek=async()=>{if(!jalan)return;let h=await d.detect($('vid')).catch(()=>[]);if(h.length){stopScan();let i=data.findIndex(x=>x.kode==h[0].rawValue);if(i>=0){isi(i);alert('Ketemu '+data[i].nama)}else $('kode').value=h[0].rawValue;return}requestAnimationFrame(cek)};cek()}
+$('daftarAbsen').innerHTML=abs.map(x=>'<p><b>'+x.jenis+'</b> '+x.nama+'<br>'+x.tgl+'<br><img src="'+x.foto+'"></p>').join('')}
+function excel(){let c='Tanggal,Jam,Kode,Nama,Harga,Awal,Masuk,TotalMasuk,TotalStok,Terjual,TotalTerjual,Sisa,TotalSisa\n',j=0;
+data.forEach(x=>{if(!lolos(x))return;j++;let tot=x.awal+x.masuk,sisa=tot-x.terjual;c+=[x.tanggal,x.jam,x.kode,x.nama,x.harga,x.awal,x.masuk,x.masuk*x.harga,tot,x.terjual,x.terjual*x.harga,sisa,sisa*x.harga]+'\n'});
+if(!j)return alert('Gak ada data bree');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c]));a.download='stok.csv';a.click()}
+async function scan(){st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('vid').srcObject=st;$('vid').style.display='block';$('stop').style.display='block';jalan=true;let d=new BarcodeDetector({formats:['code_128','ean_13','qr_code']});let cek=async()=>{if(!jalan)return;let h=await d.detect($('vid')).catch(()=>[]);if(h.length){stopScan();$('kode').value=h[0].rawValue;return}requestAnimationFrame(cek)};cek()}
 function stopScan(){jalan=false;if(st)st.getTracks().forEach(t=>t.stop());$('vid').style.display='none';$('stop').style.display='none'}
 setInterval(()=>{$('jam').innerText=new Date().toLocaleString('id-ID');$('jamTransaksi').innerText=new Date().toLocaleTimeString('id-ID')},1000);
-function gpsKu(){navigator.geolocation.getCurrentPosition(p=>{lat=p.coords.latitude.toFixed(6);lng=p.coords.longitude.toFixed(6);$('gps').innerHTML='<a href="https://maps.google.com/?q='+lat+','+lng+'">📍 '+lat+','+lng+'</a>'},()=>$('gps').innerText='GPS gagal',{enableHighAccuracy:true})}
-function prev(e){let f=e.target.files[0],img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=500;c.height=img.height*500/img.width;let x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);x.fillStyle='#000a';x.fillRect(0,c.height-50,c.width,50);x.fillStyle='#fff';x.fillText(new Date().toLocaleString('id-ID')+' GPS '+lat+','+lng,10,c.height-20);foto=c.toDataURL('image/jpeg',.7);$('fotoPrev').src=foto;$('fotoPrev').style.display='block'};img.src=URL.createObjectURL(f);gpsKu()}
-function absenku(j){if(!$('namaAbsen').value||!foto||!lat)return alert('Nama+foto+GPS dulu bree');abs.unshift({jenis:j,nama:$('namaAbsen').value,tgl:new Date().toLocaleString('id-ID'),foto:foto,lat:lat,lng:lng});lokal();tampil();alert('Absen '+j+' tersimpan')}
+function gpsKu(){navigator.geolocation.getCurrentPosition(p=>{lat=p.coords.latitude.toFixed(6);lng=p.coords.longitude.toFixed(6);$('gps').innerText=lat+','+lng},()=>$('gps').innerText='GPS gagal')}
+function prev(e){let f=e.target.files[0],img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=400;c.height=img.height*400/img.width;c.getContext('2d').drawImage(img,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.6);$('fotoPrev').src=foto;$('fotoPrev').style.display='block'};img.src=URL.createObjectURL(f);gpsKu()}
+function absenku(j){if(!$('namaAbsen').value||!foto||!lat)return alert('Nama+foto+GPS dulu bree');abs.unshift({jenis:j,nama:$('namaAbsen').value,tgl:new Date().toLocaleString('id-ID'),foto:foto,lat:lat,lng:lng});lokal();tampil();alert('Absen tersimpan')}
 hitung();tampil();
 </script></body></html>
