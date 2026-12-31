@@ -1,9 +1,9 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-<style>body{font-family:Arial;padding:15px;background:url('IMG-20261231-WA0908.jpg') center/cover fixed;min-height:100vh}button,input{width:100%;padding:13px;margin:6px 0;border-radius:9px;box-sizing:border-box;font-size:16px}button{background:#25D366;color:#fff;border:0;font-weight:bold}.b{background:#2196F3}.m{background:#f44336}.o{background:#ff9800}.u{background:#9c27b0}.card{background:#fffffff2;padding:15px;border-radius:12px;margin:12px 0}h1{color:#fff;text-shadow:2px 2px 5px #000}#login{position:fixed;left:15px;right:15px;bottom:10px}#login .card{margin:0;padding:10px;background:#ffffffd9}img,video,svg{max-width:100%}</style></head><body>
+<style>body{font-family:Arial;padding:15px;background:url('IMG-20261231-WA0908.jpg') center/cover fixed;min-height:100vh}button,input{width:100%;padding:13px;margin:6px 0;border-radius:9px;box-sizing:border-box;font-size:16px}button{background:#25D366;color:#fff;border:0;font-weight:bold}.b{background:#2196F3}.m{background:#f44336}.o{background:#ff9800}.u{background:#9c27b0}.card{background:#fffffff2;padding:15px;border-radius:12px;margin:12px 0}h1{color:#fff;text-shadow:2px 2px 5px #000}#login{position:fixed;left:22%;right:22%;bottom:8px}#login .card{margin:0;padding:8px;background:#ffffffd9;border-radius:10px}#login input,#login button{padding:7px;margin:3px 0;font-size:13px;border-radius:7px}img,video,svg{max-width:100%}</style></head><body>
 <div id="login"><div class="card">
 <input id="user" placeholder="Username"><input id="pass" type="password" placeholder="Password">
-<button onclick="loginKu()">🔐 LOGIN</button><p id="salah" style="color:red;margin:0"></p></div></div>
+<button onclick="loginKu()">🔐 LOGIN</button><p id="salah" style="color:red;margin:0;font-size:12px"></p></div></div>
 <div id="app" style="display:none"><h1>BREE REPORT SELES</h1>
 <button onclick="menu('Home')">🏠 RUMAH BREE</button><button onclick="menu('Stok')">📦 Stok</button><button onclick="menu('Absen')">🕐 Absen</button>
 <button class="m" onclick="logoutKu()">🚪 Logout</button>
@@ -27,7 +27,7 @@
 let $=i=>document.getElementById(i),data=[],abs=[],foto='',lat='',lng='',st=null,jalan=false;
 try{data=JSON.parse(localStorage.stok||'[]');abs=JSON.parse(localStorage.absen||'[]')}catch(e){}
 let rp=n=>'Rp'+(+n||0).toLocaleString('id-ID'),lokal=()=>{localStorage.stok=JSON.stringify(data);localStorage.absen=JSON.stringify(abs)};
-function loginKu(){if($('user').value=='bree'&&$('pass').value=='bree123'){sessionStorage.login=1;$('login').style.display='none';$('app').style.display='block'}else $('salah').innerText='Username / password salah bree'}
+function loginKu(){if($('user').value=='bree'&&$('pass').value=='bree123'){sessionStorage.login=1;$('login').style.display='none';$('app').style.display='block'}else $('salah').innerText='Salah bree'}
 function logoutKu(){sessionStorage.removeItem('login');location.reload()}
 if(sessionStorage.login){$('login').style.display='none';$('app').style.display='block'}
 function menu(m){['Home','Stok','Absen'].forEach(x=>$(x).style.display=x==m?'block':'none');if(m=='Absen')gpsKu()}
