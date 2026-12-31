@@ -1,42 +1,78 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<style>body{font-family:Arial;background:#111;color:#fff;text-align:center;margin:0;padding:10px}
-canvas{background:linear-gradient(#87ceeb,#ffe0b2);width:100%;max-width:500px;border-radius:12px}
-.bar{height:22px;background:#444;border-radius:10px;overflow:hidden;margin:5px 0}.isi{height:100%;background:#25D366;transition:.2s}
-button{padding:16px 10px;margin:4px;border:0;border-radius:12px;font-size:17px;font-weight:bold;background:#ff9800;color:#fff;width:22%}
+<style>body{font-family:Arial;background:#000;color:#fff;text-align:center;margin:0;padding:8px}
+canvas{width:100%;max-width:520px;border-radius:12px;box-shadow:0 0 25px #f90}
+.bar{height:20px;background:#333;border:2px solid #fff;border-radius:8px;overflow:hidden}.isi{height:100%;background:linear-gradient(90deg,#ff0,#25D366);transition:.2s}
+button{padding:15px 8px;margin:4px;border:0;border-radius:12px;font-size:16px;font-weight:bold;background:#ff9800;color:#fff;width:22%}
 .b{background:#2196F3}.m{background:#f44336}.u{background:#9c27b0}</style></head><body>
-<h1>🥊 BREE FIGHTER</h1>
-<div style="display:flex;gap:10px;max-width:500px;margin:auto"><div style="flex:1">BREE<div class="bar"><div id="hp1" class="isi" style="width:100%"></div></div></div>
-<div style="flex:1">MUSUH<div class="bar"><div id="hp2" class="isi" style="width:100%;background:#f44336"></div></div></div></div>
-<h2 id="pesan">FIGHT!</h2>
-<canvas id="c" width="500" height="300"></canvas><br>
+<h2 style="margin:4px">🥊 BREE FIGHTER</h2>
+<div style="display:flex;gap:8px;max-width:520px;margin:auto;align-items:center">
+<div style="flex:1">BREE ⭐<span id="r1">0</span><div class="bar"><div id="hp1" class="isi" style="width:100%"></div></div></div>
+<div id="timer" style="font-size:24px;font-weight:bold">60</div>
+<div style="flex:1">SHADOW ⭐<span id="r2">0</span><div class="bar"><div id="hp2" class="isi" style="width:100%;float:right;background:linear-gradient(90deg,#f44336,#ff9800)"></div></div></div></div>
+<h2 id="pesan" style="color:#ff0;margin:6px">ROUND 1 - FIGHT!</h2>
+<canvas id="c" width="520" height="320"></canvas><br>
 <button class="b" ontouchstart="kiri=1" ontouchend="kiri=0" onmousedown="kiri=1" onmouseup="kiri=0">⬅️</button>
 <button class="b" ontouchstart="kanan=1" ontouchend="kanan=0" onmousedown="kanan=1" onmouseup="kanan=0">➡️</button>
 <button class="u" onclick="lompat(p1)">⬆️ Lompat</button>
-<button class="u" ontouchstart="p1.blok=1" ontouchend="p1.blok=0">🛡️ Blok</button><br>
-<button onclick="serang(p1,p2,8,'👊')">👊 Pukul</button>
-<button onclick="serang(p1,p2,12,'🦵')">🦵 Tendang</button>
-<button class="m" onclick="serang(p1,p2,20,'🔥')">🔥 Jurus</button>
+<button class="u" ontouchstart="p1.blok=1" ontouchend="p1.blok=0" onmousedown="p1.blok=1" onmouseup="p1.blok=0">🛡️ Blok</button><br>
+<button onclick="serang(p1,p2,7,'pukul')">👊 Pukul</button>
+<button onclick="serang(p1,p2,11,'tendang')">🦵 Tendang</button>
+<button class="m" onclick="serang(p1,p2,18,'jurus')">🔥 Jurus</button>
 <button class="b" onclick="location.reload()">🔄 Ulang</button>
 <script>
-let c=document.getElementById('c'),x=c.getContext('2d'),kiri=0,kanan=0,akhir=0;
-let p1={x:80,y:220,vy:0,hp:100,warna:'blue',emoji:'🥋',serang:'',blok:0,cd:0};
-let p2={x:380,y:220,vy:0,hp:100,warna:'red',emoji:'👹',serang:'',blok:0,cd:0};
-function lompat(p){if(p.y>=220)p.vy=-13}
-function serang(a,b,dmg,ikon){if(akhir||a.cd>0)return;a.cd=ikon=='🔥'?45:18;a.serang=ikon;setTimeout(()=>a.serang='',200);
-if(Math.abs(a.x-b.x)<85&&Math.abs(a.y-b.y)<60){let d=b.blok?Math.ceil(dmg/4):dmg;b.hp=Math.max(0,b.hp-d);b.x+=(b.x>a.x?18:-18);
-document.getElementById('pesan').innerText=b.blok?'🛡️ Ditangkis! -'+d:ikon+' Kena! -'+d+' HP'}}
-function gambar(p,balik){x.font='65px Arial';x.fillText(p.emoji,p.x-32,p.y);
-x.fillStyle=p.warna;x.fillRect(p.x-25,p.y+5,50,55);
-x.font='35px Arial';if(p.serang)x.fillText(p.serang,p.x+(balik?-65:35),p.y+25);
-if(p.blok)x.fillText('🛡️',p.x+(balik?-55:25),p.y+25)}
-function loop(){x.clearRect(0,0,500,300);x.fillStyle='#795548';x.fillRect(0,280,500,20);
-x.font='40px Arial';x.fillText('🏯',215,80);
+let c=document.getElementById('c'),x=c.getContext('2d'),kiri=0,kanan=0,akhir=0,waktu=60,ronde=1,menang1=0,menang2=0,partikel=[];
+let buat=(px,arah,baju,celana,kulit)=>({x:px,y:255,vy:0,hp:100,arah:arah,baju:baju,celana:celana,kulit:kulit,aksi:'diam',t:0,blok:0,cd:0,jalan:0});
+let p1=buat(110,1,'#1565c0','#0d47a1','#f1c27d'),p2=buat(410,-1,'#b71c1c','#212121','#c68642');
+setInterval(()=>{if(!akhir&&waktu>0){waktu--;document.getElementById('timer').innerText=waktu;if(waktu==0)selesai(p1.hp>p2.hp?p1:p2)}},1000);
+function lompat(p){if(p.y>=255)p.vy=-13}
+function serang(a,b,dmg,aksi){if(akhir||a.cd>0)return;a.cd=aksi=='jurus'?50:20;a.aksi=aksi;a.t=12;
+if(Math.abs(a.x-b.x)<95&&Math.abs(a.y-b.y)<70){let d=b.blok?Math.ceil(dmg/4):dmg;b.hp=Math.max(0,b.hp-d);b.aksi='kena';b.t=8;b.x+=a.arah*16;
+for(let i=0;i<14;i++)partikel.push({x:b.x,y:b.y-70,vx:(Math.random()-0.5)*7,vy:-Math.random()*5,t:20,warna:aksi=='jurus'?'#ff9800':'#ffeb3b'});
+document.getElementById('pesan').innerText=b.blok?'🛡️ DITANGKIS -'+d:(aksi=='jurus'?'🔥 JURUS KENA -'+d:'💥 KENA -'+d)}}
+function selesai(pemenang){akhir=1;if(pemenang==p1)menang1++;else menang2++;
+document.getElementById('r1').innerText=menang1;document.getElementById('r2').innerText=menang2;
+document.getElementById('pesan').innerText='K.O! '+(pemenang==p1?'BREE':'SHADOW')+' MENANG RONDE '+ronde;
+setTimeout(()=>{if(menang1>=2||menang2>=2){document.getElementById('pesan').innerText=menang1>=2?'🏆 BREE JUARA!':'💀 SHADOW JUARA! Klik Ulang'}else{
+ronde++;waktu=60;p1=buat(110,1,'#1565c0','#0d47a1','#f1c27d');p2=buat(410,-1,'#b71c1c','#212121','#c68642');akhir=0;
+document.getElementById('pesan').innerText='ROUND '+ronde+' - FIGHT!'}},2200)}
+function garis(x1,y1,x2,y2,warna,tebal){x.strokeStyle=warna;x.lineWidth=tebal;x.lineCap='round';x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke()}
+function orang(p){let a=p.arah,go=p.jalan?Math.sin(Date.now()/90)*8:0,napas=Math.sin(Date.now()/300)*2;
+let pinggulY=p.y-55+napas,bahuY=p.y-105+napas,kepalaY=p.y-128+napas;
+x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(p.x,292,38,8,0,0,7);x.fill();
+let kakiD={x:p.x+a*24+go,y:p.y},kakiB={x:p.x-a*24-go,y:p.y},lututD={x:p.x+a*18,y:p.y-28},lututB={x:p.x-a*14,y:p.y-28};
+if(p.aksi=='tendang'&&p.t>0){kakiD={x:p.x+a*72,y:p.y-58};lututD={x:p.x+a*40,y:p.y-48}}
+garis(p.x,pinggulY,lututB.x,lututB.y,p.celana,15);garis(lututB.x,lututB.y,kakiB.x,kakiB.y,p.celana,12);
+garis(p.x,pinggulY,lututD.x,lututD.y,p.celana,15);garis(lututD.x,lututD.y,kakiD.x,kakiD.y,p.celana,12);
+x.fillStyle='#111';x.fillRect(kakiD.x-8,kakiD.y-4,20,7);x.fillRect(kakiB.x-8,kakiB.y-4,20,7);
+garis(p.x,pinggulY,p.x+a*4,bahuY,p.baju,34);
+x.fillStyle='#ffeb3b';x.fillRect(p.x-17,pinggulY-6,34,8);
+let tanganD={x:p.x+a*34,y:bahuY+28},tanganB={x:p.x+a*16,y:bahuY+34};
+if(p.aksi=='pukul'&&p.t>0)tanganD={x:p.x+a*72,y:bahuY+8};
+if(p.aksi=='jurus'&&p.t>0){tanganD={x:p.x+a*70,y:bahuY+15};tanganB={x:p.x+a*62,y:bahuY+32};
+x.font='38px Arial';x.fillText('🔥',p.x+a*72-18,bahuY+28)}
+if(p.blok){tanganD={x:p.x+a*28,y:bahuY+5};tanganB={x:p.x+a*28,y:bahuY+30}}
+if(p.aksi=='kena'&&p.t>0){tanganD={x:p.x-a*30,y:bahuY};tanganB={x:p.x-a*20,y:bahuY+35}}
+garis(p.x,bahuY+8,tanganB.x,tanganB.y,p.kulit,12);garis(p.x+a*4,bahuY+8,tanganD.x,tanganD.y,p.kulit,13);
+x.fillStyle=p.kulit;x.beginPath();x.arc(tanganD.x,tanganD.y,9,0,7);x.arc(tanganB.x,tanganB.y,8,0,7);x.fill();
+x.beginPath();x.arc(p.x+a*5,kepalaY,19,0,7);x.fill();
+x.fillStyle='#111';x.beginPath();x.arc(p.x+a*5,kepalaY-7,19,Math.PI,0);x.fill();
+x.fillRect(p.x+a*5-19,kepalaY-12,38,7);
+x.fillStyle=p.baju;x.fillRect(p.x+a*5-19,kepalaY-13,38,6);
+x.fillStyle='#000';x.beginPath();x.arc(p.x+a*14,kepalaY+2,2.5,0,7);x.fill();
+x.strokeStyle='#000';x.lineWidth=2;x.beginPath();x.moveTo(p.x+a*10,kepalaY+11);x.lineTo(p.x+a*18,kepalaY+11);x.stroke();
+if(p.t>0)p.t--;else if(p.aksi!='diam')p.aksi='diam'}
+function arena(){let g=x.createLinearGradient(0,0,0,320);g.addColorStop(0,'#311b92');g.addColorStop(.55,'#e65100');g.addColorStop(1,'#ffcc80');x.fillStyle=g;x.fillRect(0,0,520,320);
+x.fillStyle='#ffeb3b';x.beginPath();x.arc(260,105,42,0,7);x.fill();
+x.fillStyle='rgba(0,0,0,.55)';x.font='90px Arial';x.fillText('⛩️',205,205);
+x.fillStyle='#4e342e';x.fillRect(0,285,520,35);x.strokeStyle='#ffcc80';x.lineWidth=3;x.beginPath();x.moveTo(0,285);x.lineTo(520,285);x.stroke()}
+function loop(){arena();p1.jalan=kiri||kanan;p1.arah=p2.x>=p1.x?1:-1;p2.arah=-p1.arah;
 if(kiri)p1.x-=4;if(kanan)p1.x+=4;
-[p1,p2].forEach(p=>{p.y+=p.vy;if(p.y<220)p.vy+=0.7;else{p.y=220;p.vy=0}p.x=Math.max(35,Math.min(465,p.x));if(p.cd>0)p.cd--});
-if(!akhir&&Math.random()<0.03){if(p2.x>p1.x+70)p2.x-=25;else if(p2.x<p1.x-70)p2.x+=25;
-else{let r=Math.random();if(r<0.45)serang(p2,p1,7,'👊');else if(r<0.7)serang(p2,p1,11,'🦵');else if(r<0.8)lompat(p2);else{p2.blok=1;setTimeout(()=>p2.blok=0,400)}}}
-gambar(p1,0);gambar(p2,1);
+[p1,p2].forEach(p=>{p.y+=p.vy;if(p.y<255)p.vy+=0.7;else{p.y=255;p.vy=0}p.x=Math.max(45,Math.min(475,p.x));if(p.cd>0)p.cd--});
+if(!akhir&&Math.random()<0.035){p2.jalan=1;if(Math.abs(p2.x-p1.x)>78)p2.x+=p2.arah*24;
+else{let r=Math.random();if(r<0.42)serang(p2,p1,6,'pukul');else if(r<0.68)serang(p2,p1,10,'tendang');else if(r<0.76)serang(p2,p1,16,'jurus');else if(r<0.86)lompat(p2);else{p2.blok=1;setTimeout(()=>p2.blok=0,450)}}}
+orang(p1);orang(p2);
+partikel=partikel.filter(q=>q.t>0);partikel.forEach(q=>{q.x+=q.vx;q.y+=q.vy;q.vy+=0.25;q.t--;x.fillStyle=q.warna;x.beginPath();x.arc(q.x,q.y,4,0,7);x.fill()});
 document.getElementById('hp1').style.width=p1.hp+'%';document.getElementById('hp2').style.width=p2.hp+'%';
-if(!akhir&&(p1.hp<=0||p2.hp<=0)){akhir=1;document.getElementById('pesan').innerText=p2.hp<=0?'🏆 K.O! BREE MENANG!':'💀 K.O! BREE KALAH!'}
+if(!akhir&&(p1.hp<=0||p2.hp<=0))selesai(p2.hp<=0?p1:p2);
 requestAnimationFrame(loop)}loop();
 </script></body></html>
