@@ -1,8 +1,12 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>body{font-family:Arial;padding:15px;background:#f4f6f8}button,input{width:100%;padding:13px;margin:6px 0;border-radius:9px;box-sizing:border-box;font-size:16px}button{background:#25D366;color:#fff;border:0;font-weight:bold}.b{background:#2196F3}.m{background:#f44336}.o{background:#ff9800}.u{background:#9c27b0}.card{background:#fff;padding:15px;border-radius:12px;margin:12px 0}img,video,svg{max-width:100%}</style></head><body>
-<h1>REPORT SELES</h1>
+<div id="login"><div class="card"><h1>🔐 BREE REPORT SELES</h1>
+<input id="user" placeholder="Username"><input id="pass" type="password" placeholder="Password">
+<button onclick="loginKu()">LOGIN</button><p id="salah" style="color:red"></p></div></div>
+<div id="app" style="display:none"><h1>BREE REPORT SELES</h1>
 <button onclick="menu('Home')">🏠 RUMAH BREE</button><button onclick="menu('Stok')">📦 Stok</button><button onclick="menu('Absen')">🕐 Absen</button>
+<button class="m" onclick="logoutKu()">🚪 Logout</button>
 <div id="Home"><div class="card"><h2>🏠 Rumah</h2><p id="ring"></p></div></div>
 <div id="Stok" style="display:none"><div class="card"><h2>📦 Stok</h2>
 <button class="u" onclick="scan()">📷 Scan Barcode</button><video id="vid" autoplay style="display:none"></video>
@@ -18,11 +22,14 @@
 <input id="namaAbsen" placeholder="Nama"><input type="file" accept="image/*" capture="environment" onchange="prev(event)">
 <img id="fotoPrev" style="display:none">
 <button onclick="absenku('Masuk')">✅ Masuk</button><button class="m" onclick="absenku('Pulang')">🏠 Pulang</button></div>
-<div class="card"><h3>Riwayat Absen</h3><div id="daftarAbsen"></div></div></div>
+<div class="card"><h3>Riwayat Absen</h3><div id="daftarAbsen"></div></div></div></div>
 <script>
 let $=i=>document.getElementById(i),data=[],abs=[],foto='',lat='',lng='',st=null,jalan=false;
 try{data=JSON.parse(localStorage.stok||'[]');abs=JSON.parse(localStorage.absen||'[]')}catch(e){}
 let rp=n=>'Rp'+(+n||0).toLocaleString('id-ID'),lokal=()=>{localStorage.stok=JSON.stringify(data);localStorage.absen=JSON.stringify(abs)};
+function loginKu(){if($('user').value=='bree'&&$('pass').value=='bree123'){sessionStorage.login=1;$('login').style.display='none';$('app').style.display='block'}else $('salah').innerText='Username / password salah bree'}
+function logoutKu(){sessionStorage.removeItem('login');location.reload()}
+if(sessionStorage.login){$('login').style.display='none';$('app').style.display='block'}
 function menu(m){['Home','Stok','Absen'].forEach(x=>$(x).style.display=x==m?'block':'none');if(m=='Absen')gpsKu()}
 function hitung(){$('totalHarga').innerText='Total Harga Terjual: '+rp((+$('terjual').value||0)*(+$('harga').value||0))}
 function isi(x){$('kode').value=x.kode;$('nama').value=x.nama;$('harga').value=x.harga;$('awal').value='';$('masuk').value='';$('terjual').value='';hitung()}
