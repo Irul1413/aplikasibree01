@@ -45,29 +45,33 @@ function logoutKu(){sessionStorage.removeItem('login');location.reload()}
 if(sessionStorage.login){$('login').style.display='none';$('app').style.display='block'}
 function menu(m){['Home','Stok','Absen'].forEach(x=>$(x).style.display=x==m?'block':'none');if(m=='Absen')gpsKu()}
 function hitung(){let a=+$('awal').value||0,m=+$('masuk').value||0,t=+$('terjual').value||0,h=+$('harga').value||0,tot=a+m,sisa=tot-t;
-$('rincian').innerHTML='Stok Awal: <b>'+a+'</b><br>Stok Masuk: <b>'+m+'</b> = <b>'+rp(m*h)+'</b><br>Total Stok: <b>'+tot+'</b> = <b>'+rp(tot*h)+'</b><br>Terjual: <b>'+t+'</b> = <b>'+rp(t*h)+'</b><br>Sisa Stok: <b>'+sisa+'</b> = <b>'+rp(sisa*h)+'</b>'}
+$('rincian').innerHTML='Stok Awal: <b>'+a.toLocaleString('id-ID')+'</b><br>Stok Masuk: <b>'+m.toLocaleString('id-ID')+'</b> = <b>'+rp(m*h)+'</b><br>Total Stok: <b>'+tot.toLocaleString('id-ID')+'</b> = <b>'+rp(tot*h)+'</b><br>Terjual: <b>'+t.toLocaleString('id-ID')+'</b> = <b>'+rp(t*h)+'</b><br>Sisa Stok: <b>'+sisa.toLocaleString('id-ID')+'</b> = <b>'+rp(sisa*h)+'</b>'}
 function isi(i){let x=data[i];edit=i;$('tanggal').value=x.tanggal||new Date().toLocaleDateString('en-CA');$('kode').value=x.kode;$('nama').value=x.nama;$('awal').value=x.awal;$('masuk').value=x.masuk;$('terjual').value=x.terjual;$('harga').value=x.harga;hitung();scrollTo(0,0)}
-function simpan(){alert('Tombol kepencet bree');
-if(!$('nama').value.trim()){alert('Nama Barang masih kosong bree');$('nama').focus();return}
+function simpan(){if(!$('nama').value.trim()){alert('Nama Barang masih kosong bree');$('nama').focus();return}
 let x=edit>=0?data[edit]:{};x.tanggal=$('tanggal').value;x.jam=new Date().toLocaleTimeString('id-ID');
 x.kode=$('kode').value.trim()||'BRG'+Date.now().toString().slice(-8);x.nama=$('nama').value.trim();
 x.awal=+$('awal').value||0;x.masuk=+$('masuk').value||0;x.terjual=+$('terjual').value||0;x.harga=+$('harga').value||0;
-x.totalStok=x.awal+x.masuk;x.sisa=x.totalStok-x.terjual;
 if(edit<0)data.unshift(x);edit=-1;lokal();tampil();
 $('pesan').innerText='✅ Tersimpan '+x.nama+' '+x.jam;alert('✅ Tersimpan '+x.nama)}
 $('btnSimpan').addEventListener('click',simpan);
 function tampil(){let h='',jml=0,T={awal:0,masuk:0,totalStok:0,terjual:0,sisa:0,masukRp:0,terjualRp:0,sisaRp:0};
 data.forEach((x,i)=>{if(!lolos(x))return;jml++;let tot=x.awal+x.masuk,sisa=tot-x.terjual;
 T.awal+=x.awal;T.masuk+=x.masuk;T.totalStok+=tot;T.terjual+=x.terjual;T.sisa+=sisa;T.masukRp+=x.masuk*x.harga;T.terjualRp+=x.terjual*x.harga;T.sisaRp+=sisa*x.harga;
-h+='<p>📅 <b>'+tglIndo(x.tanggal)+'</b><br>🕐 Jam: <b>'+(x.jam||'-')+'</b><br><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Harga '+rp(x.harga)+'</p><div class="rincian">Stok Awal: <b>'+x.awal+'</b><br>Stok Masuk: <b>'+x.masuk+'</b> = <b>'+rp(x.masuk*x.harga)+'</b><br>Total Stok: <b>'+tot+'</b><br>Terjual: <b>'+x.terjual+'</b> = <b>'+rp(x.terjual*x.harga)+'</b><br>Sisa Stok: <b>'+sisa+'</b> = <b>'+rp(sisa*x.harga)+'</b></div><button type="button" class="b" onclick="isi('+i+')">Edit</button><button type="button" class="m" onclick="data.splice('+i+',1);lokal();tampil()">Hapus</button><hr>'});
+h+='<p>📅 <b>'+tglIndo(x.tanggal)+'</b><br>🕐 Jam: <b>'+(x.jam||'-')+'</b><br><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Harga '+rp(x.harga)+'</p><div class="rincian">Stok Awal: <b>'+x.awal.toLocaleString('id-ID')+'</b><br>Stok Masuk: <b>'+x.masuk.toLocaleString('id-ID')+'</b> = <b>'+rp(x.masuk*x.harga)+'</b><br>Total Stok: <b>'+tot.toLocaleString('id-ID')+'</b><br>Terjual: <b>'+x.terjual.toLocaleString('id-ID')+'</b> = <b>'+rp(x.terjual*x.harga)+'</b><br>Sisa Stok: <b>'+sisa.toLocaleString('id-ID')+'</b> = <b>'+rp(sisa*x.harga)+'</b></div><button type="button" class="b" onclick="isi('+i+')">Edit</button><button type="button" class="m" onclick="data.splice('+i+',1);lokal();tampil()">Hapus</button><hr>'});
 $('daftar').innerHTML=h||'Belum ada data bree';
-$('total').innerHTML='<b>TOTAL '+labelRange()+'</b><br>Transaksi: <b>'+jml+'</b><br>Total Awal: <b>'+T.awal+'</b><br>Total Masuk: <b>'+T.masuk+'</b> = <b>'+rp(T.masukRp)+'</b><br>Total Stok: <b>'+T.totalStok+'</b><br>Total Terjual: <b>'+T.terjual+'</b> = <b>'+rp(T.terjualRp)+'</b><br>Total Sisa: <b>'+T.sisa+'</b> = <b>'+rp(T.sisaRp)+'</b>';
+$('total').innerHTML='<b>TOTAL '+labelRange()+'</b><br>Transaksi: <b>'+jml+'</b><br>Total Awal: <b>'+T.awal.toLocaleString('id-ID')+'</b><br>Total Masuk: <b>'+T.masuk.toLocaleString('id-ID')+'</b> = <b>'+rp(T.masukRp)+'</b><br>Total Stok: <b>'+T.totalStok.toLocaleString('id-ID')+'</b><br>Total Terjual: <b>'+T.terjual.toLocaleString('id-ID')+'</b> = <b>'+rp(T.terjualRp)+'</b><br>Total Sisa: <b>'+T.sisa.toLocaleString('id-ID')+'</b> = <b>'+rp(T.sisaRp)+'</b>';
 $('ring').innerText=data.length+' Transaksi '+abs.length+' Absen';
 data.forEach((x,i)=>{try{JsBarcode('#bc'+i,x.kode,{height:50})}catch(e){}});
 $('daftarAbsen').innerHTML=abs.map(x=>'<p><b>'+x.jenis+'</b> '+x.nama+'<br>'+x.tgl+'<br><img src="'+x.foto+'"></p>').join('')}
-function excel(){let c='Tanggal,Jam,Kode,Nama,Harga,Awal,Masuk,TotalMasuk,TotalStok,Terjual,TotalTerjual,Sisa,TotalSisa\n',j=0;
-data.forEach(x=>{if(!lolos(x))return;j++;let tot=x.awal+x.masuk,sisa=tot-x.terjual;c+=[x.tanggal,x.jam,x.kode,x.nama,x.harga,x.awal,x.masuk,x.masuk*x.harga,tot,x.terjual,x.terjual*x.harga,sisa,sisa*x.harga]+'\n'});
-if(!j)return alert('Gak ada data bree');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c]));a.download='stok.csv';a.click()}
+function excel(){let d=$('dariTgl').value,s=$('sampaiTgl').value,j=0,T={awal:0,masuk:0,masukRp:0,tot:0,terjual:0,terjualRp:0,sisa:0,sisaRp:0};
+let num=n=>'<td style="mso-number-format:#,##0">'+n+'</td>';
+let h='<html><head><meta charset="utf-8"></head><body><table border="1"><tr><th>Tanggal</th><th>Jam Transaksi</th><th>Kode</th><th>Nama Barang</th><th>Harga</th><th>Stok Awal</th><th>Stok Masuk</th><th>Total Harga Masuk</th><th>Total Stok</th><th>Terjual</th><th>Total Harga Terjual</th><th>Sisa Stok</th><th>Total Harga Sisa</th></tr>';
+[...data].sort((a,b)=>((a.tanggal||'')+(a.jam||'')).localeCompare((b.tanggal||'')+(b.jam||''))).forEach(x=>{if(!lolos(x))return;j++;let tot=x.awal+x.masuk,sisa=tot-x.terjual;
+T.awal+=x.awal;T.masuk+=x.masuk;T.masukRp+=x.masuk*x.harga;T.tot+=tot;T.terjual+=x.terjual;T.terjualRp+=x.terjual*x.harga;T.sisa+=sisa;T.sisaRp+=sisa*x.harga;
+h+='<tr><td>'+tglIndo(x.tanggal)+'</td><td>'+(x.jam||'')+'</td><td>'+x.kode+'</td><td>'+x.nama+'</td>'+num(x.harga)+num(x.awal)+num(x.masuk)+num(x.masuk*x.harga)+num(tot)+num(x.terjual)+num(x.terjual*x.harga)+num(sisa)+num(sisa*x.harga)+'</tr>'});
+if(!j)return alert('Gak ada data di tanggal itu bree');
+h+='<tr><td colspan="4"><b>TOTAL '+labelRange()+'</b></td><td></td>'+num(T.awal)+num(T.masuk)+num(T.masukRp)+num(T.tot)+num(T.terjual)+num(T.terjualRp)+num(T.sisa)+num(T.sisaRp)+'</tr></table></body></html>';
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+h],{type:'application/vnd.ms-excel'}));a.download='stok-'+(d||'awal')+'-sd-'+(s||'akhir')+'.xls';a.click()}
 async function scan(){st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('vid').srcObject=st;$('vid').style.display='block';$('stop').style.display='block';jalan=true;let d=new BarcodeDetector({formats:['code_128','ean_13','qr_code']});let cek=async()=>{if(!jalan)return;let h=await d.detect($('vid')).catch(()=>[]);if(h.length){stopScan();$('kode').value=h[0].rawValue;return}requestAnimationFrame(cek)};cek()}
 function stopScan(){jalan=false;if(st)st.getTracks().forEach(t=>t.stop());$('vid').style.display='none';$('stop').style.display='none'}
 setInterval(()=>{$('jam').innerText=new Date().toLocaleString('id-ID');$('jamTransaksi').innerText=new Date().toLocaleTimeString('id-ID')},1000);
