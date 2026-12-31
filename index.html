@@ -17,9 +17,7 @@ svg{max-width:100%}video{width:100%;display:none;border-radius:10px}
 <button id="mHome" class="aktif" onclick="menu('Home')">🏠 RUMAH BREE</button>
 <button id="mStok" onclick="menu('Stok')">📦 Stok</button>
 <button id="mAbsen" onclick="menu('Absen')">🕐 Absen</button></div>
-
 <div id="halHome"><div class="card"><h2>🏠 Rumah</h2><div class="ring" id="ring"></div></div></div>
-
 <div id="halStok" style="display:none">
 <div class="card"><h2>📦 Input Stok</h2>
 <button class="ungu" onclick="scan()">📷 Scan Barcode = Terjual +1</button>
@@ -38,7 +36,6 @@ svg{max-width:100%}video{width:100%;display:none;border-radius:10px}
 <div class="card"><h3>Data Stok + Barcode</h3><div id="daftar"></div><b>Total Penjualan: <span id="total"></span></b></div>
 <div class="card"><h3>Riwayat</h3><button class="merah" onclick="hapusSemuaRiwayat()">🗑️ Hapus Semua Riwayat</button><div id="riwayat"></div></div>
 </div>
-
 <div id="halAbsen" style="display:none">
 <div class="card"><h2>🕐 Absen In / Out</h2>
 <p id="jam" style="font-weight:bold"></p><p id="gps" style="font-weight:bold;color:#2196F3"></p>
@@ -50,7 +47,6 @@ svg{max-width:100%}video{width:100%;display:none;border-radius:10px}
 <button class="merah" onclick="absenku('Pulang')">🏠 Absen Pulang</button></div>
 <div class="card"><h3>Riwayat Absen</h3><button class="merah" onclick="hapusSemuaAbsen()">🗑️ Hapus Semua Absen</button><div id="daftarAbsen"></div></div>
 </div>
-
 <script>
 let $=id=>document.getElementById(id);
 let data=JSON.parse(localStorage.stok||'[]'),riw=JSON.parse(localStorage.riwayat||'[]'),abs=JSON.parse(localStorage.absen||'[]');
@@ -60,15 +56,17 @@ let simpanLokal=()=>{localStorage.stok=JSON.stringify(data);localStorage.riwayat
 let rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 function menu(m){['Home','Stok','Absen'].forEach(x=>{$('hal'+x).style.display=x==m?'block':'none';$('m'+x).className=x==m?'aktif':''});if(m=='Absen')ambilGPS();if(m!='Stok')stopScan();ring()}
 function ring(){let t=0;data.forEach(x=>t+=x.terjual*x.harga);$('ring').innerHTML='<div><b>'+data.length+'</b>Barang</div><div><b>'+abs.length+'</b>Absen</div><div><b>'+rp(t)+'</b>Penjualan</div>'}
+function isiForm(x){$('kode').value=x.kode;$('nama').value=x.nama;$('awal').value=x.awal;$('masuk').value=x.masuk;$('terjual').value=x.terjual;$('harga').value=x.harga}
 function simpan(){
+let ada=data.find(x=>x.kode==$('kode').value.trim()&&$('kode').value.trim());
+if(ada){ada.nama=$('nama').value.trim()||ada.nama;ada.awal=+$('awal').value||0;ada.masuk=+$('masuk').value||0;ada.terjual=+$('terjual').value||0;ada.harga=+$('harga').value||0;ada.sisa=ada.awal+ada.masuk-ada.terjual;simpanLokal();tampil();return alert('Data '+ada.nama+' diperbarui bree')}
 if(!$('nama').value.trim())return alert('Isi nama dulu bree');
 let x={kode:$('kode').value.trim()||'BRG'+Date.now().toString().slice(-8),nama:$('nama').value.trim(),awal:+$('awal').value||0,masuk:+$('masuk').value||0,terjual:+$('terjual').value||0,harga:+$('harga').value||0};
 x.sisa=x.awal+x.masuk-x.terjual;data.push(x);
-riw.unshift({tgl:new Date().toLocaleString('id-ID'),nama:x.nama,sisa:x.sisa,terjual:x.terjual});simpanLokal();
-['kode','nama','awal','masuk','terjual','harga'].forEach(id=>$(id).value='');tampil();alert('Tersimpan bree '+x.kode)}
-function jual(i){let x=data[i];if(x.sisa<=0)return alert('Stok habis bree');x.terjual++;x.sisa--;
-riw.unshift({tgl:new Date().toLocaleString('id-ID'),nama:x.nama,sisa:x.sisa,terjual:x.terjual});simpanLokal();tampil();
-$('hasil').innerText='Terjual: '+x.nama+' sisa '+x.sisa;alert('Terjual +1\n'+x.nama+'\nSisa '+x.sisa)}
+riw.unshift({tgl:new Date().toLocaleString('id-ID'),nama:x.nama,sisa:x.sisa,terjual:x.terjual});simpanLokal();tampil();alert('Tersimpan bree '+x.kode)}
+function jual(i){let x=data[i];if(x.sisa<=0){isiForm(x);return alert('Stok habis bree')}x.terjual++;x.sisa--;
+riw.unshift({tgl:new Date().toLocaleString('id-ID'),nama:x.nama,sisa:x.sisa,terjual:x.terjual});simpanLokal();tampil();isiForm(x);
+$('hasil').innerText='Terjual: '+x.nama+' | '+x.kode+' | sisa '+x.sisa;alert('Terjual +1\n'+x.nama+'\n'+x.kode+'\nSisa '+x.sisa)}
 function tampil(){let h='',t=0;
 data.forEach((x,i)=>{t+=x.terjual*x.harga;h+='<div class="item"><b>'+x.nama+'</b><br>'+x.kode+'<br><svg id="bc'+i+'"></svg><br>Awal '+x.awal+' Masuk '+x.masuk+' Terjual '+x.terjual+'<br>Sisa <b>'+x.sisa+'</b> '+rp(x.harga)+'<button class="ungu" onclick="jual('+i+')">Terjual +1</button><button class="merah" onclick="hapus('+i+')">Hapus</button></div>'});
 $('daftar').innerHTML=h||'Belum ada data';$('total').innerText=rp(t);
@@ -89,7 +87,7 @@ if(!window.BarcodeDetector)return alert('Pake Chrome bree');
 try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
 $('vid').srcObject=stream;$('vid').style.display='block';$('stop').style.display='block';jalan=true;
 let d=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','qr_code']});
-let cek=async()=>{if(!jalan)return;try{let h=await d.detect($('vid'));if(h.length){let k=h[0].rawValue;stopScan();let i=data.findIndex(x=>x.kode==k);if(i>=0)jual(i);else{$('kode').value=k;$('hasil').innerText='Barcode baru '+k;alert('Barcode baru, isi nama dulu bree')}return}}catch(e){}requestAnimationFrame(cek)};cek();
+let cek=async()=>{if(!jalan)return;try{let h=await d.detect($('vid'));if(h.length){let k=h[0].rawValue;stopScan();let i=data.findIndex(x=>x.kode==k);if(i>=0)jual(i);else{$('kode').value=k;$('nama').value='';$('hasil').innerText='Barcode baru '+k;alert('Barcode baru, isi nama dulu bree')}return}}catch(e){}requestAnimationFrame(cek)};cek();
 }catch(e){alert('Izinkan kamera bree')}}
 function stopScan(){jalan=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if($('vid'))$('vid').style.display='none';if($('stop'))$('stop').style.display='none'}
 setInterval(()=>$('jam').innerText=new Date().toLocaleString('id-ID'),1000);
