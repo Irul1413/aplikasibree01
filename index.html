@@ -51,4 +51,16 @@ $('daftar').innerHTML=h||'Belum ada data';$('total').innerText='Total Penjualan:
 data.forEach((x,i)=>{try{JsBarcode('#bc'+i,x.kode,{format:'CODE128',height:60})}catch(e){}});
 h='';abs.forEach((x,i)=>{h+='<div class="item"><b>'+x.jenis+'</b> '+x.nama+'<br>'+x.tgl;if(x.lat)h+='<br><a href="https://maps.google.com/?q='+x.lat+','+x.lng+'">📍 Buka Google Maps '+x.lat+', '+x.lng+'</a>';if(x.foto)h+='<br><img src="'+x.foto+'">';h+='<button class="merah" onclick="abs.splice('+i+',1);lokal();tampil()">Hapus</button></div>'});
 $('daftarAbsen').innerHTML=h||'Belum ada absen'}
-function excel(){let c='Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga\n';data.forEach(x=>c+
+function excel(){let c='Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga\n';data.forEach(x=>c+=[x.kode,x.nama,x.awal,x.masuk,x.terjual,x.sisa,x.harga].join(',')+'\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+c]));a.download='stok.csv';a.click()}
+function kirimWA(){let t='Laporan Stok\n';data.forEach(x=>t+=x.nama+' sisa '+x.sisa+' terjual '+x.terjual+'\n');open('https://wa.me/?text='+encodeURIComponent(t))}
+async function scan(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('vid').srcObject=stream;$('vid').style.display='block';$('stop').style.display='block';jalan=true;
+let d=new BarcodeDetector({formats:['code_128','ean_13','qr_code']});
+let cek=async()=>{if(!jalan)return;let h=await d.detect($('vid')).catch(()=>[]);if(h.length){let k=h[0].rawValue;stopScan();let x=data.find(x=>x.kode==k);if(x){isi(x);$('hasil').innerText='Ketemu '+x.nama+' '+x.kode+' sisa '+x.sisa;alert('Ketemu bree '+x.nama)}else{$('kode').value=k;alert('Barcode baru bree')}return}requestAnimationFrame(cek)};cek()}catch(e){alert('Izinkan kamera bree')}}
+function stopScan(){jalan=false;if(stream)stream.getTracks().forEach(t=>t.stop());if($('vid'))$('vid').style.display='none';if($('stop'))$('stop').style.display='none'}
+setInterval(()=>$('jam').innerText=new Date().toLocaleString('id-ID'),1000);
+function ambilGPS(){$('gps').innerText='Mencari GPS...';navigator.geolocation.getCurrentPosition(p=>{lat=p.coords.latitude.toFixed(6);lng=p.coords.longitude.toFixed(6);$('gps').innerHTML='GPS Aktif <a href="https://maps.google.com/?q='+lat+','+lng+'">📍 '+lat+', '+lng+'</a>'},()=>$('gps').innerText='GPS gagal bree',{enableHighAccuracy:true})}
+function preview(e){let f=e.target.files[0];if(!f)return;ambilGPS();let img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=600;c.height=img.height*600/img.width;let x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);x.fillStyle='#000a';x.fillRect(0,c.height-60,c.width,60);x.fillStyle='#fff';x.font='18px Arial';x.fillText(new Date().toLocaleString('id-ID'),10,c.height-35);x.fillText('GPS '+(lat||'belum aktif')+' '+lng,10,c.height-12);foto=c.toDataURL('image/jpeg',.7);$('prev').src=foto;$('prev').style.display='block'};img.src=URL.createObjectURL(f)}
+function absenku(j){if(!$('namaAbsen').value.trim())return alert('Isi nama bree');if(!foto)return alert('Foto kamera dulu bree');if(!lat)return alert('GPS belum aktif bree');
+abs.unshift({tgl:new Date().toLocaleString('id-ID'),jenis:j,nama:$('namaAbsen').value,foto:foto,lat:lat,lng:lng});lokal();foto='';$('prev').style.display='none';tampil();alert('Absen '+j+' tersimpan bree')}
+tampil();
+</script></body></html>
