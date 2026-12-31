@@ -34,8 +34,6 @@ svg{max-width:100%}video{width:100%;display:none;border-radius:10px}
 <button class="biru" onclick="kirimWA()">📲 Kirim WA</button>
 <button class="oranye" onclick="excel()">📥 Download Excel</button></div>
 <div class="card"><h3>Data Stok + Barcode</h3><div id="daftar"></div><b>Total Penjualan: <span id="total"></span></b>
-<button onclick="simpanSemua()">💾 Simpan</button>
-<button class="oranye" onclick="excel()">📥 Download Excel</button>
 <button class="biru" onclick="kirimWA()">📲 Kirim WA</button></div>
 <div class="card"><h3>Riwayat</h3><button class="merah" onclick="hapusSemuaRiwayat()">🗑️ Hapus Semua Riwayat</button><div id="riwayat"></div></div>
 </div>
@@ -83,21 +81,4 @@ function hapusSemuaRiwayat(){if(confirm('Hapus semua riwayat?')){riw=[];simpanLo
 function hapusAbs(i){abs.splice(i,1);simpanLokal();tampil()}
 function hapusSemuaAbsen(){if(confirm('Hapus semua absen?')){abs=[];simpanLokal();tampil()}}
 function kirimWA(){let t='Laporan Stok\n',tot=0;data.forEach(x=>{t+=x.nama+' sisa '+x.sisa+' terjual '+x.terjual+'\n';tot+=x.terjual*x.harga});open('https://wa.me/?text='+encodeURIComponent(t+'Total '+rp(tot)))}
-function excel(){let c='Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga\n';data.forEach(x=>c+=[x.kode,x.nama,x.awal,x.masuk,x.terjual,x.sisa,x.harga].join(',')+'\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+c],{type:'text/csv'}));a.download='stok.csv';a.click();alert('Excel ke-download bree, cek folder Download')}
-async function scan(){
-if(!window.BarcodeDetector)return alert('Pake Chrome bree');
-try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-$('vid').srcObject=stream;$('vid').style.display='block';$('stop').style.display='block';jalan=true;
-let d=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','qr_code']});
-let cek=async()=>{if(!jalan)return;try{let h=await d.detect($('vid'));if(h.length){let k=h[0].rawValue;stopScan();let x=data.find(x=>x.kode==k);
-if(x){isiForm(x);$('hasil').innerText='Ketemu: '+x.nama+' | '+x.kode+' | sisa '+x.sisa;alert('Ketemu bree\n'+x.nama+'\n'+x.kode+'\nSisa '+x.sisa)}
-else{$('kode').value=k;$('nama').value='';$('awal').value='';$('masuk').value='';$('terjual').value='';$('harga').value='';$('hasil').innerText='Barcode baru '+k;alert('Barcode baru, isi nama dulu bree')}return}}catch(e){}requestAnimationFrame(cek)};cek();
-}catch(e){alert('Izinkan kamera bree')}}
-function stopScan(){jalan=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if($('vid'))$('vid').style.display='none';if($('stop'))$('stop').style.display='none'}
-setInterval(()=>$('jam').innerText=new Date().toLocaleString('id-ID'),1000);
-function ambilGPS(){$('gps').innerText='Mencari GPS...';navigator.geolocation.getCurrentPosition(p=>{lat=p.coords.latitude.toFixed(6);lng=p.coords.longitude.toFixed(6);ak=Math.round(p.coords.accuracy);$('gps').innerHTML='GPS Aktif '+lat+', '+lng+' akurasi '+ak+'m'},()=>$('gps').innerText='GPS gagal, izinkan lokasi bree',{enableHighAccuracy:true,timeout:15000})}
-function preview(e){let f=e.target.files[0];if(!f)return;ambilGPS();let img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=600;c.height=img.height*600/img.width;let x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);x.fillStyle='#000a';x.fillRect(0,c.height-65,c.width,65);x.fillStyle='#fff';x.font='19px Arial';x.fillText(new Date().toLocaleString('id-ID'),10,c.height-38);x.fillText('GPS '+(lat?lat+', '+lng:'belum aktif'),10,c.height-14);foto=c.toDataURL('image/jpeg',.7);$('prev').src=foto;$('prev').style.display='block'};img.src=URL.createObjectURL(f)}
-function absenku(j){if(!$('namaAbsen').value.trim())return alert('Isi nama bree');if(!foto)return alert('Foto dulu bree');if(!lat)return alert('GPS belum aktif bree');
-abs.unshift({tgl:new Date().toLocaleString('id-ID'),jenis:j,nama:$('namaAbsen').value.trim(),foto:foto,lat:lat,lng:lng,akurasi:ak});simpanLokal();foto='';$('foto').value='';$('prev').style.display='none';tampil();alert('Absen '+j+' tersimpan bree')}
-tampil();
-</script></body></html>
+function excel(){let c='Kode,Nama,Awal,Masuk,Terjual,Sisa,Harga\n';data.forEach(x=>c+=[x.kode,x.nama,x.awal,x.masuk,x.terjual,x.sisa,x.harga].join(',')+'\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+c],
