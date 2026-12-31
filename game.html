@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<style>body{font-family:Arial;background:#111;color:#fff;text-align:center;margin:0;padding:8px;touch-action:none}
-canvas{width:100%;max-width:520px;border-radius:12px;box-shadow:0 0 30px #f0f}
+<style>body{font-family:Arial;background:#000;color:#fff;text-align:center;margin:0;padding:8px;touch-action:none}
+canvas{width:100%;max-width:520px;border-radius:12px;box-shadow:0 0 35px #f0f}
 .bar{height:20px;background:#222;border:2px solid #fff;border-radius:8px;overflow:hidden}.isi{height:100%;background:linear-gradient(90deg,#ff0,#25D366);transition:.2s}
 .kontrol{display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:8px auto}
 #joy{width:130px;height:130px;background:#ffffff22;border:3px solid #fff;border-radius:50%;position:relative;touch-action:none}
@@ -8,7 +8,7 @@ canvas{width:100%;max-width:520px;border-radius:12px;box-shadow:0 0 30px #f0f}
 .tombol{display:grid;grid-template-columns:64px 64px;gap:8px}
 .tombol button{width:64px;height:64px;border-radius:50%;border:3px solid #fff;color:#fff;font-weight:bold;font-size:12px;background:#ff9800}
 .m{background:#f44336!important}.u{background:#2196F3!important}.g{background:#25D366!important}</style></head><body>
-<h2 style="margin:4px">🤼 BREE SMACKDOWN!</h2>
+<h2 style="margin:4px">🤼 BREE SMACKDOWN REAL!</h2>
 <div style="display:flex;gap:8px;max-width:520px;margin:auto;align-items:center">
 <div style="flex:1">BREE 💪<div class="bar"><div id="hp1" class="isi" style="width:100%"></div></div></div>
 <div style="font-size:22px">VS</div>
@@ -23,9 +23,18 @@ canvas{width:100%;max-width:520px;border-radius:12px;box-shadow:0 0 30px #f0f}
 <button class="g" onclick="pin()">📌<br>PIN!</button>
 </div></div>
 <button class="g" onclick="location.reload()" style="padding:10px 25px;border-radius:10px;border:0;color:#fff;font-weight:bold">🔄 Ulang</button>
-<p>Joystick ⬅️➡️ jalan, ⬆️ naik tali lompat! HP lawan merah, pencet PIN!</p>
+<p>Spam Banting + Finisher! HP lawan merah, banting, terus PIN!</p>
 <script>
 let c=document.getElementById('c'),x=c.getContext('2d'),kiri=0,kanan=0,akhir=0,partikel=[],goyang=0;
+let sprite=null,img=new Image();
+img.onload=function(){let o=document.createElement('canvas');o.width=img.width;o.height=img.height;
+let ox=o.getContext('2d');ox.drawImage(img,0,0);
+let d=ox.getImageData(0,0,o.width,o.height),px=d.data;
+for(let i=0;i<px.length;i+=4){let r=px[i],g=px[i+1],b=px[i+2];
+if(r>235&&g>235&&b>235)px[i+3]=0;
+else if(r>200&&g>200&&b>200)px[i+3]=120}
+ox.putImageData(d,0,0);sprite=o};
+img.src='IMG-20270101-WA9931.jpg';
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),joyAktif=0;
 function gerakJoy(e){e.preventDefault();let r=joy.getBoundingClientRect(),t=e.touches?e.touches[0]:e;
 let dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2);
@@ -36,79 +45,21 @@ function lepasJoy(){joyAktif=0;kiri=0;kanan=0;stick.style.left='33px';stick.styl
 joy.addEventListener('touchstart',e=>{joyAktif=1;gerakJoy(e)},{passive:false});
 joy.addEventListener('touchmove',e=>{if(joyAktif)gerakJoy(e)},{passive:false});
 joy.addEventListener('touchend',lepasJoy);
-let buat=(px,arah,celana,kulit,rambut)=>({x:px,y:278,vy:0,hp:100,arah:arah,celana:celana,kulit:kulit,rambut:rambut,aksi:'diam',t:0,cd:0,jalan:0,jatuh:0});
-let p1=buat(130,1,'#1976d2','#f1c27d','#111'),p2=buat(390,-1,'#111','#e0ac69','#000');
-function lompat(p){if(p.y>=278&&!p.jatuh)p.vy=-14}
+let buat=(px,arah,hp)=>({x:px,y:292,vy:0,hp:hp,max:hp,arah:arah,aksi:'diam',t:0,cd:0,jalan:0,jatuh:0});
+let p1=buat(140,1,160),p2=buat(380,-1,100);
+function lompat(p){if(p.y>=292&&!p.jatuh)p.vy=-14}
 function kena(b,dmg,teks){b.hp=Math.max(0,b.hp-dmg);b.aksi='kena';b.t=10;pesan.innerText=teks+' -'+dmg;
-for(let i=0;i<16;i++)partikel.push({x:b.x,y:b.y-100,vx:(Math.random()-0.5)*8,vy:-Math.random()*6,t:20})}
-function dekat(){return Math.abs(p1.x-p2.x)<95}
-function pukul(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=18;p1.aksi='pukul';p1.t=10;if(dekat()&&!p2.jatuh)kena(p2,6,'👊 PUKULAN BREE!')}
-function banting(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=45;p1.aksi='banting';p1.t=18;
-if(dekat()){p2.jatuh=90;p2.x+=p1.arah*55;goyang=12;kena(p2,14,'🤼 DIBANTING KE MATRAAS! BOOM!')}}
-function finisher(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=80;p1.aksi='jurus';p1.t=20;lompat(p1);
-setTimeout(()=>{if(dekat()){p2.jatuh=130;goyang=18;kena(p2,24,'💀 FINISHER BREE BOMB!!!')}},350)}
+for(let i=0;i<20;i++)partikel.push({x:b.x,y:b.y-120,vx:(Math.random()-0.5)*9,vy:-Math.random()*7,t:22})}
+function dekat(){return Math.abs(p1.x-p2.x)<110}
+function pukul(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=14;p1.aksi='pukul';p1.t=10;p1.x+=p1.arah*14;if(dekat()&&!p2.jatuh)kena(p2,9,'👊 PUKULAN BREE!')}
+function banting(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=38;p1.aksi='banting';p1.t=18;
+if(dekat()){p2.jatuh=110;p2.x+=p1.arah*55;goyang=14;kena(p2,18,'🤼 DIBANTING! BOOM!')}}
+function finisher(){if(akhir||p1.cd>0||p1.jatuh)return;p1.cd=65;p1.aksi='jurus';p1.t=20;lompat(p1);
+setTimeout(()=>{if(dekat()){p2.jatuh=150;goyang=20;kena(p2,30,'💀 FINISHER BREE BOMB!!!')}},350)}
 function pin(){if(akhir)return;
-if(p2.jatuh>0&&dekat()){if(p2.hp<=30){akhir=1;let n=0;pesan.innerText='📌 PIN...';
-let iv=setInterval(()=>{n++;pesan.innerText='📌 '+n+'...';goyang=6;
+if(p2.jatuh>0&&dekat()){if(p2.hp<=35){akhir=1;let n=0;pesan.innerText='📌 PIN...';
+let iv=setInterval(()=>{n++;pesan.innerText='📌 '+n+'...';goyang=7;
 if(n>=3){clearInterval(iv);pesan.innerText='🏆 3! BREE JUARA SMACKDOWN! 🎉'}},800)}
-else pesan.innerText='💪 UNDERTAKER LEPAS! HP-nya masih banyak, banting lagi!'}
-else pesan.innerText='📌 Banting dulu sampe dia jatuh, baru PIN!'}
-function garis(x1,y1,x2,y2,warna,tebal){x.strokeStyle=warna;x.lineWidth=tebal;x.lineCap='round';x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke()}
-function lingkaran(cx,cy,r,warna){x.fillStyle=warna;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
-function pegulat(p,nama){let a=p.arah,go=p.jalan?Math.sin(Date.now()/85)*9:0;
-x.fillStyle='rgba(0,0,0,.4)';x.beginPath();x.ellipse(p.x,314,46,9,0,0,7);x.fill();
-if(p.jatuh>0){p.jatuh--;x.save();x.translate(p.x,300);x.rotate(a*0.12);
-garis(-55,0,0,-6,p.celana,18);garis(0,-6,48,-2,p.kulit,24);lingkaran(66,-4,19,p.kulit);
-x.fillStyle=p.rambut;x.beginPath();x.ellipse(62,-14,20,12,0,Math.PI,0);x.fill();
-x.fillStyle='#111';x.font='bold 15px Arial';x.fillText('😵',56,2);x.restore();
-x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(nama,p.x-28,262);return}
-let pinggul=p.y-56,bahu=p.y-116,kepala=p.y-146,bx=p.x;
-garis(p.x,pinggul,p.x-a*24-go,p.y,p.celana,19);garis(p.x,pinggul,p.x+a*26+go,p.y,p.celana,19);
-x.fillStyle='#111';x.fillRect(p.x+a*26+go-11,p.y-6,26,9);x.fillRect(p.x-a*24-go-11,p.y-6,26,9);
-let g=x.createLinearGradient(bx-30,0,bx+30,0);g.addColorStop(0,p.kulit);g.addColorStop(.5,'#ffe0bd');g.addColorStop(1,p.kulit);
-x.fillStyle=g;x.beginPath();x.moveTo(bx-30,bahu);x.lineTo(bx+30,bahu);x.lineTo(bx+20,pinggul+6);x.lineTo(bx-20,pinggul+6);x.closePath();x.fill();
-x.strokeStyle='rgba(0,0,0,.3)';x.lineWidth=3;x.beginPath();x.moveTo(bx-16,bahu+28);x.lineTo(bx+16,bahu+28);x.moveTo(bx,bahu+8);x.lineTo(bx,pinggul);x.stroke();
-x.fillStyle='#ffeb3b';x.fillRect(bx-23,pinggul-4,46,11);lingkaran(bx,pinggul+1,8,'#ff9800');
-let tD={x:bx+a*44,y:bahu+26},tB={x:bx+a*22,y:bahu+44};
-if(p.aksi=='pukul'&&p.t>0)tD={x:bx+a*84,y:bahu+12};
-if(p.aksi=='banting'&&p.t>0){tD={x:bx+a*60,y:bahu-34};tB={x:bx+a*44,y:bahu-20}}
-if(p.aksi=='jurus'&&p.t>0){tD={x:bx+a*52,y:bahu-44};tB={x:bx-a*52,y:bahu-44}}
-if(p.aksi=='kena'&&p.t>0){tD={x:bx-a*42,y:bahu};tB={x:bx-a*30,y:bahu+40}}
-garis(bx+a*24,bahu+8,bx+a*40,bahu+30,p.kulit,17);garis(bx+a*40,bahu+30,tD.x,tD.y,p.kulit,14);
-garis(bx-a*24,bahu+8,bx+a*6,bahu+34,p.kulit,17);garis(bx+a*6,bahu+34,tB.x,tB.y,p.kulit,14);
-lingkaran(tD.x,tD.y,11,p.kulit);lingkaran(tB.x,tB.y,10,p.kulit);
-x.fillStyle=p.kulit;x.fillRect(bx-8,kepala+15,16,18);
-lingkaran(bx+a*3,kepala,21,p.kulit);
-x.fillStyle=p.rambut;x.beginPath();x.ellipse(bx+a*2,kepala-12,22,13,0,Math.PI,0);x.fill();x.fillRect(bx-20,kepala-14,42,7);
-x.strokeStyle='#111';x.lineWidth=3;x.beginPath();x.moveTo(bx+a*6,kepala-3);x.lineTo(bx+a*16,kepala-1);x.stroke();
-lingkaran(bx+a*12,kepala+3,3,'#111');
-x.strokeStyle='#7b2d26';x.beginPath();x.moveTo(bx+a*6,kepala+16);x.lineTo(bx+a*16,kepala+16);x.stroke();
-x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(nama,bx-28,kepala-34);
-if(p.t>0)p.t--;else p.aksi='diam'}
-function ring(){x.fillStyle='#1a0033';x.fillRect(0,0,520,340);
-for(let i=0;i<90;i++)lingkaran((i*41)%520,14+(i*29)%80,5,['#ffccbc','#ffe082','#ce93d8','#90caf9'][i%4]);
-x.fillStyle='#ff00ff';x.font='bold 26px Arial';x.fillText('⭐ SMACKDOWN ⭐',140,42);
-x.fillStyle='rgba(255,255,0,.18)';x.beginPath();x.moveTo(90,0);x.lineTo(200,300);x.lineTo(330,300);x.lineTo(430,0);x.fill();
-x.fillStyle='#3949ab';x.fillRect(35,282,450,42);x.fillStyle='#5c6bc0';x.fillRect(35,282,450,10);
-x.strokeStyle='#fff';x.lineWidth=2;x.strokeRect(35,282,450,42);
-x.fillStyle='rgba(255,255,255,.5)';x.font='bold 20px Arial';x.fillText('BREE',228,312);
-// tiang + tali ring
-[42,478].forEach(px=>{x.fillStyle='#c62828';x.fillRect(px-7,168,14,122);lingkaran(px,164,11,'#ffeb3b')});
-['#f44336','#fff','#2196F3'].forEach((w,i)=>{garis(42,190+i*30,478,190+i*30,w,5)});
-x.fillStyle='#222';x.fillRect(0,324,520,16)}
-function loop(){x.save();if(goyang>0){x.translate((Math.random()-0.5)*goyang,(Math.random()-0.5)*goyang);goyang--}
-ring();p1.jalan=kiri||kanan;p1.arah=p2.x>=p1.x?1:-1;p2.arah=-p1.arah;
-if(kiri&&!p1.jatuh)p1.x-=4.5;if(kanan&&!p1.jatuh)p1.x+=4.5;
-[p1,p2].forEach(p=>{p.y+=p.vy;if(p.y<278)p.vy+=0.75;else{p.y=278;p.vy=0}p.x=Math.max(70,Math.min(450,p.x));if(p.cd>0)p.cd--});
-if(!akhir&&!p2.jatuh&&Math.random()<0.032){p2.jalan=1;
-if(Math.abs(p2.x-p1.x)>85)p2.x+=p2.arah*26;
-else{let r=Math.random();p2.cd=20;
-if(r<0.45){p2.aksi='pukul';p2.t=10;if(!p1.jatuh)kena(p1,6,'👊 UNDERTAKER MEMUKUL!')}
-else if(r<0.72){p2.aksi='banting';p2.t=18;p1.jatuh=85;p1.x+=p2.arah*50;goyang=12;kena(p1,13,'🤼 BREE DIBANTING!')}
-else lompat(p2)}}
-pegulat(p2,'UNDERTAKER');pegulat(p1,'BREE');
-partikel=partikel.filter(q=>q.t>0);partikel.forEach(q=>{q.x+=q.vx;q.y+=q.vy;q.vy+=0.25;q.t--;lingkaran(q.x,q.y,4,'#ffeb3b')});
-x.restore();hp1.style.width=p1.hp+'%';hp2.style.width=p2.hp+'%';
-if(!akhir&&p1.hp<=0){akhir=1;pesan.innerText='💀 BREE K.O! UNDERTAKER MENANG! Klik Ulang'}
-requestAnimationFrame(loop)}loop();
-</script></body></html>
+else pesan.innerText='💪 LEPAS! Banting lagi sampe HP merah!'}
+else pesan.innerText='📌 Banting dulu sampe dia jatuh 😵, baru PIN!'}
+function garis(x1,y1,x2,y2,w,t){x.strokeStyle=w;x.lineWidth=t;x.lineCap='
