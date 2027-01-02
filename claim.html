@@ -15,7 +15,7 @@ input{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;border:1px so
 button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;background:#1b7a2e;color:#fff;font-size:16px;font-weight:bold}
 .hapus{background:#eee;color:#333}
 #preview{width:100%;height:420px;border:1px solid #ccc;border-radius:12px;margin-top:12px;display:none}
-#namaPdf{font-size:14px;color:#555;margin-top:8px;word-break:break-all}
+#namaPdf,#teksPeriode{font-size:14px;color:#555;margin-top:8px;word-break:break-all}
 </style>
 </head>
 <body>
@@ -27,8 +27,11 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <input id="rekening" inputmode="numeric" placeholder="Masukkan no rekening">
 <label>Nama Rekening</label>
 <input id="namarekening" placeholder="Masukkan nama pemilik rekening">
-<label>Periode</label>
-<input id="periode" placeholder="Contoh: 19 Desember 2026 sd 01 Januari 2027">
+<label>Periode Mulai</label>
+<input id="mulai" type="date">
+<label>Periode Sampai</label>
+<input id="sampai" type="date">
+<div id="teksPeriode"></div>
 <label>Nominal Transaksi</label>
 <input id="transaksi" inputmode="numeric" placeholder="0">
 <label>Nominal Bonus Keluar</label>
@@ -44,14 +47,22 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <button class="hapus" onclick="hapus()">Hapus Semua</button>
 </div>
 <script>
-const ids=['toko','rekening','namarekening','periode','transaksi','bonus','userbaru'];
+const ids=['toko','rekening','namarekening','mulai','sampai','transaksi','bonus','userbaru'];
 const val=id=>document.getElementById(id).value;
 const angka=id=>parseInt(val(id).replace(/\D/g,''))||0;
 const rp=n=>'Rp. '+n.toLocaleString('id-ID');
 let namaPdf='';
+function formatTanggal(t){
+if(!t)return '';
+return new Date(t+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+}
+function teksPeriode(){
+return formatTanggal(val('mulai'))+' sd '+formatTanggal(val('sampai'));
+}
 function hitung(){
 const total=angka('transaksi')+angka('bonus')+angka('userbaru');
 document.getElementById('total').textContent=rp(total);
+document.getElementById('teksPeriode').textContent='Periode: '+teksPeriode();
 ids.forEach(id=>localStorage.setItem('claim_'+id,val(id)));
 return total;
 }
@@ -59,6 +70,14 @@ ids.forEach(id=>{
 document.getElementById(id).value=localStorage.getItem('claim_'+id)||'';
 document.getElementById(id).addEventListener('input',hitung);
 });
+if(!val('sampai')||!val('mulai')){
+const hariIni=new Date();
+const mulai=new Date();
+mulai.setDate(hariIni.getDate()-13);
+const keInput=d=>d.toISOString().slice(0,10);
+document.getElementById('sampai').value=keInput(hariIni);
+document.getElementById('mulai').value=keInput(mulai);
+}
 document.getElementById('pdf').addEventListener('change',e=>{
 const file=e.target.files[0];
 if(!file)return;
@@ -74,7 +93,7 @@ const isi=`<html><head><meta charset="UTF-8"></head><body><h2>Dashboard Claim</h
 <tr><td>Nama Toko</td><td>${val('toko')}</td></tr>
 <tr><td>No Rekening</td><td>${val('rekening')}</td></tr>
 <tr><td>Nama Rekening</td><td>${val('namarekening')}</td></tr>
-<tr><td>Periode</td><td>${val('periode')}</td></tr>
+<tr><td>Periode</td><td>${teksPeriode()}</td></tr>
 <tr><td>Nominal Transaksi</td><td>${angka('transaksi')}</td></tr>
 <tr><td>Nominal Bonus Keluar</td><td>${angka('bonus')}</td></tr>
 <tr><td>Nominal User Baru</td><td>${angka('userbaru')}</td></tr>
