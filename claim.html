@@ -1,78 +1,150 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claim</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 body{font-family:Arial;background:#f2f4f7;margin:0;padding:16px}
 .card{max-width:480px;margin:auto;background:#fff;padding:20px;border-radius:16px}
-h2{text-align:center}label{font-weight:bold;display:block;margin-top:14px}
+h2{text-align:center}
+label{font-weight:bold;display:block;margin-top:14px}
 input{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;border:1px solid #ccc;border-radius:10px;font-size:16px}
 .total{background:#e8f5e9;padding:16px;border-radius:12px;margin-top:20px;text-align:center}
 .total b{font-size:26px;color:#1b7a2e}
 button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;background:#1b7a2e;color:#fff;font-size:16px;font-weight:bold}
-.tambah{background:#1565c0}.hapus{background:#eee;color:#333}
-.kecil{font-size:14px;color:#555;margin-top:8px;word-break:break-all}
+.tambah{background:#1565c0}
+.hapus{background:#eee;color:#333}
+.kecil{font-size:14px;color:#555;margin-top:8px}
 #infoToko{color:#1b7a2e;font-weight:bold}
-#preview{width:100%;height:480px;border:1px solid #ccc;border-radius:8px;margin-top:10px;display:none}
+#preview{width:100%;height:480px;border:1px solid #ccc;margin-top:10px;display:none}
 .item{border:1px solid #ddd;border-radius:12px;padding:12px;margin-top:10px;font-size:14px}
 .item button{width:auto;padding:8px 12px;background:#d32f2f}
 .hist{border-left:5px solid #1565c0;background:#f5f9ff}
-#saran{border:1px solid #1b7a2e;border-radius:10px;margin-top:6px;overflow:hidden;display:none}
+#saran{border:1px solid #1b7a2e;border-radius:10px;margin-top:6px;display:none}
 #saran div{padding:12px;background:#e8f5e9}
-hr{margin:28px 0}
-</style></head><body><div class="card">
+</style>
+</head>
+<body>
+<div class="card">
 <h2>Dashboard Claim</h2>
-<label>Nama Toko</label><input id="toko" autocomplete="off" placeholder="Ketik nama toko...">
-<div id="saran"></div><div id="infoToko" class="kecil"></div>
-<label>No Rekening</label><input id="rekening" inputmode="numeric">
-<label>Nama Rekening</label><input id="namarekening">
-<label>Periode Mulai</label><input id="mulai" type="date">
-<label>Periode Sampai</label><input id="sampai" type="date">
+<label>Nama Toko</label>
+<input id="toko" autocomplete="off" placeholder="Ketik nama toko">
+<div id="saran"></div>
+<div id="infoToko" class="kecil"></div>
+<label>No Rekening</label>
+<input id="rekening" inputmode="numeric">
+<label>Nama Rekening</label>
+<input id="namarekening">
+<label>Periode Mulai</label>
+<input id="mulai" type="date">
+<label>Periode Sampai</label>
+<input id="sampai" type="date">
 <div id="teksPeriode" class="kecil"></div>
-<label>Nominal Transaksi</label><input id="transaksi" inputmode="numeric" placeholder="0">
-<label>Nominal Bonus Keluar</label><input id="bonus" inputmode="numeric" placeholder="0">
-<label>Nominal User Baru</label><input id="userbaru" inputmode="numeric" placeholder="0">
-<label>Link PDF Google Drive</label><input id="linkdrive" placeholder="Paste link Drive">
-<div id="infoDrive" class="kecil"></div><iframe id="preview"></iframe>
+<label>Nominal Transaksi</label>
+<input id="transaksi" inputmode="numeric" placeholder="0" oninput="formatNominal(this)">
+<label>Nominal Bonus Keluar</label>
+<input id="bonus" inputmode="numeric" placeholder="0" oninput="formatNominal(this)">
+<label>Nominal User Baru</label>
+<input id="userbaru" inputmode="numeric" placeholder="0" oninput="formatNominal(this)">
+<label>Link PDF Google Drive</label>
+<input id="linkdrive" placeholder="Paste link Drive" oninput="previewDrive();simpanForm()">
+<div id="infoDrive" class="kecil"></div>
+<iframe id="preview"></iframe>
 <div class="total">Total Claim Toko Ini<br><b id="total">Rp. 0</b></div>
-<button class="tambah" onclick="tambah()">+ Tambah Toko</button>
-<h3>Daftar Toko (<span id="jumlah">0</span>)</h3><div id="daftar"></div>
+<button class="tambah" onclick="tambahToko()">+ Tambah Toko</button>
+<h3>Daftar Toko (<span id="jumlah">0</span>)</h3>
+<div id="daftar"></div>
 <div class="total">Total Semua Toko<br><b id="grand">Rp. 0</b></div>
-<button onclick="excel()">Simpan Excel</button>
-<button class="hapus" onclick="hapus()">Hapus Semua</button>
-<hr><h3>History Claim (<span id="jHist">0</span>)</h3>
-<label>Filter Per Toko</label><input id="fToko" placeholder="Contoh: Glori">
-<label>Filter Per Tanggal Claim</label><input id="fTanggal" type="date">
+<button onclick="simpanExcel()">Simpan Excel</button>
+<button class="hapus" onclick="hapusSemua()">Hapus Semua</button>
+<hr>
+<h3>History Claim (<span id="jHist">0</span>)</h3>
+<label>Filter Per Toko</label>
+<input id="fToko" placeholder="Contoh: Glori" oninput="tampilHistory()">
+<label>Filter Per Tanggal Claim</label>
+<input id="fTanggal" type="date" oninput="tampilHistory()">
 <button class="hapus" onclick="resetFilter()">Tampilkan Semua History</button>
 <div id="history"></div>
-<button class="hapus" onclick="hapusHist()">Hapus Semua History</button>
-</div><script>
-const ids=['toko','rekening','namarekening','mulai','sampai','transaksi','bonus','userbaru','linkdrive'];
-const nom=['transaksi','bonus','userbaru'];
-const v=id=>document.getElementById(id).value;
-const el=id=>document.getElementById(id);
-const ang=id=>parseInt(v(id).replace(/\D/g,''))||0;
-const rp=n=>'Rp. '+n.toLocaleString('id-ID');
-let daftar=JSON.parse(localStorage.getItem('claim_daftar')||'[]');
-let master=JSON.parse(localStorage.getItem('claim_master')||'{}');
-let hist=JSON.parse(localStorage.getItem('claim_history')||'[]');
-daftar.forEach(d=>master[d.toko]={rekening:d.rekening,namarekening:d.namarekening});
-const tgl=t=>t?new Date(t+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):'';
-const periode=()=>tgl(v('mulai'))+' sd '+tgl(v('sampai'));
-function hitung(){let t=ang('transaksi')+ang('bonus')+ang('userbaru');el('total').textContent=rp(t);el('teksPeriode').textContent='Periode: '+periode();ids.forEach(i=>localStorage.setItem('claim_'+i,v(i)));return t;}
-function preview(){let m=v('linkdrive').match(/\/d\/([^\/]+)/)||v('linkdrive').match(/[?&]id=([^&]+)/);if(m){el('preview').src='https://drive.google.com/file/d/'+m[1]+'/preview';el('preview').style.display='block';el('infoDrive').textContent='Cek PDF-nya bener gak bree?';}else{el('preview').style.display='none';el('infoDrive').textContent=v('linkdrive')?'Link Drive gak kebaca bree':'';}}
-function pilih(n){el('toko').value=n;el('rekening').value=master[n].rekening||'';el('namarekening').value=master[n].namarekening||'';el('infoToko').textContent='✓ Rekening otomatis keisi';el('saran').style.display='none';hitung();}
-function saran(){let k=v('toko').trim().toLowerCase();let c=Object.keys(master).filter(t=>t.toLowerCase().includes(k)&&t.toLowerCase()!=k);if(!k||!c.length){el('saran').style.display='none';return;}el('saran').innerHTML=c.map(t=>`<div onclick="pilih('${t.replace(/'/g,"\\'")}')">${t}</div>`).join('');el('saran').style.display='block';}
-function tampil(){el('jumlah').textContent=daftar.length;el('grand').textContent=rp(daftar.reduce((a,d)=>a+d.total,0));el('daftar').innerHTML=daftar.map((d,i)=>`<div class="item"><b>${i+1}. ${d.toko}</b><br>${d.periode}<br>Total: <b>${rp(d.total)}</b><br>${d.pdf?`<a href="${d.pdf}" target="_blank">Lihat PDF</a><br>`:''}<button onclick="daftar.splice(${i},1);tampil()">Hapus</button></div>`).join('')||'Belum ada toko.';localStorage.setItem('claim_daftar',JSON.stringify(daftar));}
-function tampilHist(){let ft=v('fToko').toLowerCase(),fd=v('fTanggal');let h=hist.filter(x=>(!ft||x.toko.toLowerCase().includes(ft))&&(!fd||x.tanggal==fd));el('jHist').textContent=h.length;el('history').innerHTML=h.slice().reverse().map(x=>`<div class="item hist"><b>${x.toko}</b><br>Tanggal Claim: ${tgl(x.tanggal)}<br>Periode: ${x.periode}<br>Total: <b>${rp(x.total)}</b><br>${x.pdf?`<a href="${x.pdf}" target="_blank">Lihat PDF</a>`:''}</div>`).join('')||'Gak ada history yang cocok.';localStorage.setItem('claim_history',JSON.stringify(hist));}
-function resetFilter(){el('fToko').value='';el('fTanggal').value='';tampilHist();}
-function hapusHist(){if(confirm('Hapus semua history?')){hist=[];tampilHist();}}
-function tambah(){if(!v('toko').trim())return alert('Nama toko belum diisi');master[v('toko').trim()]={rekening:v('rekening'),namarekening:v('namarekening')};localStorage.setItem('claim_master',JSON.stringify(master));let d=new Date();let data={toko:v('toko'),rekening:v('rekening'),namarekening:v('namarekening'),periode:periode(),transaksi:ang('transaksi'),bonus:ang('bonus'),userbaru:ang('userbaru'),total:hitung(),pdf:v('linkdrive').trim(),tanggal:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};daftar.push(data);hist.push(data);tampil();tampilHist();['toko','rekening','namarekening','transaksi','bonus','userbaru','linkdrive'].forEach(i=>el(i).value='');el('infoToko').textContent='';preview();hitung();scrollTo(0,0);alert('Masuk daftar dan history bree');}
-ids.forEach(id=>{el(id).value=localStorage.getItem('claim_'+id)||'';if(nom.includes(id)&&el(id).value)el(id).value=(parseInt(el(id).value.replace(/\D/g,''))||0).toLocaleString('id-ID');el(id).addEventListener('input',()=>{if(nom.includes(id)){let n=parseInt(el(id).value.replace(/\D/g,''))||0;el(id).value=n?n.toLocaleString('id-ID'):'';}hitung();if(id=='toko'){el('infoToko').textContent='';saran();let n=Object.keys(master).find(t=>t.toLowerCase()==v('toko').trim().toLowerCase());if(n)pilih(n);}if(id=='linkdrive')preview();});});
-el('fToko').addEventListener('input',tampilHist);
-el('fTanggal').addEventListener('input',tampilHist);
-if(!v('mulai')||!v('sampai')){let a=new Date(),b=new Date();b.setDate(a.getDate()-13);el('sampai').value=a.toISOString().slice(0,10);el('mulai').value=b.toISOString().slice(0,10);}
-function excel(){if(!daftar.length)return alert('Tambah toko dulu');let data=[['Nama Toko','No Rekening','Nama Rekening','Periode','Nominal Transaksi','Nominal Bonus Keluar','Nominal User Baru','Total Claim','Link PDF Claim'],...daftar.map(d=>[d.toko,d.rekening,d.namarekening,d.periode,d.transaksi,d.bonus,d.userbaru,d.total,d.pdf])];let ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[18,18,18,38,18,20,18,16,40].map(w=>({wch:w}));for(let r=2;r<=daftar.length+1;r++)['E','F','G','H'].forEach(c=>ws[c+r].z='"Rp. "#,##0');let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Claim');XLSX.writeFile(wb,'claim.xlsx');}
-function hapus(){if(!confirm('Hapus daftar saat ini? History tetap kesimpen.'))return;ids.forEach(i=>{el(i).value='';localStorage.removeItem('claim_'+i)});daftar=[];preview();tampil();hitung();}
-tampil();tampilHist();hitung();preview();
-</script></body></html>
+<button class="hapus" onclick="hapusHistory()">Hapus Semua History</button>
+</div>
+<script>
+var ids = ["toko","rekening","namarekening","mulai","sampai","transaksi","bonus","userbaru","linkdrive"];
+var daftar = JSON.parse(localStorage.getItem("claim_daftar") || "[]");
+var master = JSON.parse(localStorage.getItem("claim_master") || "{}");
+var hist = JSON.parse(localStorage.getItem("claim_history") || "[]");
+function el(id){ return document.getElementById(id); }
+function val(id){ return el(id).value; }
+function angka(id){ return parseInt(val(id).replace(/[^0-9]/g,"")) || 0; }
+function rp(n){ return "Rp. " + n.toLocaleString("id-ID"); }
+function tgl(t){
+if(!t) return "";
+var d = new Date(t + "T00:00:00");
+return d.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"});
+}
+function periode(){ return tgl(val("mulai")) + " sd " + tgl(val("sampai")); }
+function simpanForm(){
+for(var i=0;i<ids.length;i++){ localStorage.setItem("claim_"+ids[i], val(ids[i])); }
+}
+function hitung(){
+var t = angka("transaksi") + angka("bonus") + angka("userbaru");
+el("total").innerHTML = rp(t);
+el("teksPeriode").innerHTML = "Periode: " + periode();
+simpanForm();
+return t;
+}
+function formatNominal(input){
+var n = parseInt(input.value.replace(/[^0-9]/g,"")) || 0;
+input.value = n ? n.toLocaleString("id-ID") : "";
+hitung();
+}
+function previewDrive(){
+var link = val("linkdrive");
+var cocok = link.match(/\/d\/([^\/]+)/);
+if(!cocok){ cocok = link.match(/[?&]id=([^&]+)/); }
+if(cocok){
+el("preview").src = "https://drive.google.com/file/d/" + cocok[1] + "/preview";
+el("preview").style.display = "block";
+el("infoDrive").innerHTML = "Cek PDF-nya bener gak bree?";
+}else{
+el("preview").style.display = "none";
+el("infoDrive").innerHTML = link ? "Link Drive gak kebaca bree" : "";
+}
+}
+function pilihToko(nama){
+el("toko").value = nama;
+el("rekening").value = master[nama].rekening || "";
+el("namarekening").value = master[nama].namarekening || "";
+el("infoToko").innerHTML = "Rekening otomatis keisi";
+el("saran").style.display = "none";
+hitung();
+}
+function cekToko(){
+var ketik = val("toko").trim().toLowerCase();
+var html = "";
+var ada = false;
+for(var nama in master){
+if(nama.toLowerCase().indexOf(ketik) > -1 && nama.toLowerCase() != ketik){
+html += "<div onclick=\"pilihToko(this.innerHTML)\">" + nama + "</div>";
+ada = true;
+}
+if(nama.toLowerCase() == ketik){ pilihToko(nama); return; }
+}
+el("saran").innerHTML = html;
+el("saran").style.display = (ketik && ada) ? "block" : "none";
+hitung();
+}
+function tampilDaftar(){
+var total = 0;
+var html = "";
+for(var i=0;i<daftar.length;i++){
+total += daftar[i].total;
+html += "<div class='item'><b>" + (i+1) + ". " + daftar[i].toko + "</b><br>";
+html += daftar[i].periode + "<br>Total: <b>" + rp(daftar[i].total) + "</b><br>";
+if(daftar[i].pdf){ html += "<a href='" + daftar[i].pdf + "' target='_blank'>Lihat PDF</a><br>"; }
+html += "<button onclick='hapusToko(" + i + ")'>Hapus</button></div>";
+}
+el("jumlah").innerHTML = daftar.length;
+el("grand").innerHTML = rp(total);
+el("daftar").innerHTML = html ||
