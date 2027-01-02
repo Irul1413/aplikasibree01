@@ -29,6 +29,9 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <body>
 <div class="card">
 <h2>Dashboard Claim</h2>
+<label>ID Toko</label>
+<input id="idtoko" autocomplete="off" placeholder="Ketik ID toko">
+<div id="saranId" class="saran"></div>
 <label>Nama Toko</label>
 <input id="toko" autocomplete="off" placeholder="Ketik nama toko">
 <div id="saran" class="saran"></div>
@@ -61,8 +64,8 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <button class="hapus" onclick="hapusSemua()">Hapus Semua</button>
 <hr>
 <h3>History Claim (<span id="jHist">0</span>)</h3>
-<label>Filter Per Toko</label>
-<input id="fToko" autocomplete="off" placeholder="Ketik nama toko" oninput="cekFilter()" onfocus="cekFilter()">
+<label>Filter Per ID / Nama Toko</label>
+<input id="fToko" autocomplete="off" placeholder="Ketik ID atau nama toko" oninput="cekFilter()" onfocus="cekFilter()">
 <div id="saranFilter" class="saran"></div>
 <label>Dari Tanggal Claim</label>
 <input id="fDari" type="date" oninput="tampilHistory()">
@@ -74,7 +77,7 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <button class="hapus" onclick="hapusHistory()">Hapus Semua History</button>
 </div>
 <script>
-var ids = ["toko","rekening","namarekening","mulai","sampai","transaksi","bonus","userbaru","linkdrive"];
+var ids = ["idtoko","toko","rekening","namarekening","mulai","sampai","transaksi","bonus","userbaru","linkdrive"];
 var daftar = JSON.parse(localStorage.getItem("claim_daftar") || "[]");
 var master = JSON.parse(localStorage.getItem("claim_master") || "{}");
 var hist = JSON.parse(localStorage.getItem("claim_history") || "[]");
@@ -116,31 +119,58 @@ el("preview").style.display = "none";
 el("infoDrive").innerHTML = link ? "Link Drive gak kebaca bree" : "";
 }
 }
+function labelToko(nama){
+var id = master[nama] && master[nama].idtoko ? master[nama].idtoko : "";
+return id ? id + " - " + nama : nama;
+}
 function pilihToko(nama){
 el("toko").value = nama;
+el("idtoko").value = master[nama].idtoko || "";
 el("rekening").value = master[nama].rekening || "";
 el("namarekening").value = master[nama].namarekening || "";
-el("infoToko").innerHTML = "Rekening otomatis keisi";
+el("infoToko").innerHTML = "ID, nama toko dan rekening otomatis keisi";
 el("saran").style.display = "none";
+el("saranId").style.display = "none";
 hitung();
 }
-function cekToko(){
-var ketik = val("toko").trim().toLowerCase();
+function pilihDariSaran(elm){ pilihToko(elm.getAttribute("data-toko")); }
+function buatSaran(ketik){
 var html = "";
 var ada = false;
 for(var nama in master){
-if(nama.toLowerCase().indexOf(ketik) > -1 && nama.toLowerCase() != ketik){
-html += "<div onclick=\"pilihToko(this.innerHTML)\">" + nama + "</div>";
+var id = master[nama].idtoko || "";
+var cocokNama = nama.toLowerCase().indexOf(ketik) > -1;
+var cocokId = id.toLowerCase().indexOf(ketik) > -1;
+if((cocokNama || cocokId) && nama.toLowerCase() != ketik && id.toLowerCase() != ketik){
+html += "<div data-toko=\"" + nama + "\" onclick=\"pilihDariSaran(this)\">" + labelToko(nama) + "</div>";
 ada = true;
 }
+}
+return ada ? html : "";
+}
+function cekToko(){
+var ketik = val("toko").trim().toLowerCase();
+for(var nama in master){
 if(nama.toLowerCase() == ketik){ pilihToko(nama); return; }
 }
+var html = buatSaran(ketik);
 el("saran").innerHTML = html;
-el("saran").style.display = (ketik && ada) ? "block" : "none";
+el("saran").style.display = (ketik && html) ? "block" : "none";
 hitung();
 }
-function pilihFilter(nama){
-el("fToko").value = nama;
+function cekId(){
+var ketik = val("idtoko").trim().toLowerCase();
+for(var nama in master){
+var id = master[nama].idtoko || "";
+if(id && id.toLowerCase() == ketik){ pilihToko(nama); return; }
+}
+var html = buatSaran(ketik);
+el("saranId").innerHTML = html;
+el("saranId").style.display = (ketik && html) ? "block" : "none";
+hitung();
+}
+function pilihFilterDariSaran(elm){
+el("fToko").value = elm.getAttribute("data-toko");
 el("saranFilter").style.display = "none";
 tampilHistory();
 }
@@ -149,16 +179,19 @@ var ketik = val("fToko").trim().toLowerCase();
 var html = "";
 var ada = false;
 var sudah = {};
-var semuaToko = [];
-for(var nama in master){ semuaToko.push(nama); }
-for(var i=0;i<daftar.length;i++){ semuaToko.push(daftar[i].toko); }
-for(var j=0;j<hist.length;j++){ semuaToko.push(hist[j].toko); }
-for(var k=0;k<semuaToko.length;k++){
-var toko = semuaToko[k];
-if(!toko || sudah[toko.toLowerCase()]) continue;
-sudah[toko.toLowerCase()] = true;
-if(toko.toLowerCase().indexOf(ketik) > -1 && toko.toLowerCase() != ketik){
-html += "<div onclick=\"pilihFilter(this.innerHTML)\">" + toko + "</div>";
+var semua = [];
+for(var nama in master){ semua.push({idtoko:master[nama].idtoko || "", toko:nama}); }
+for(var i=0;i<daftar.length;i++){ semua.push({idtoko:daftar[i].idtoko || "", toko:daftar[i].toko}); }
+for(var j=0;j<hist.length;j++){ semua.push({idtoko:hist[j].idtoko || "", toko:hist[j].toko}); }
+for(var k=0;k<semua.length;k++){
+var item = semua[k];
+var kunci = (item.idtoko + "|" + item.toko).toLowerCase();
+if(!item.toko || sudah[kunci]) continue;
+sudah[kunci] = true;
+var cocok = item.toko.toLowerCase().indexOf(ketik) > -1 || item.idtoko.toLowerCase().indexOf(ketik) > -1;
+if(cocok && item.toko.toLowerCase() != ketik){
+var label = item.idtoko ? item.idtoko + " - " + item.toko : item.toko;
+html += "<div data-toko=\"" + item.toko + "\" onclick=\"pilihFilterDariSaran(this)\">" + label + "</div>";
 ada = true;
 }
 }
@@ -171,7 +204,7 @@ var total = 0;
 var html = "";
 for(var i=0;i<daftar.length;i++){
 total += daftar[i].total;
-html += "<div class='item'><b>" + (i+1) + ". " + daftar[i].toko + "</b><br>";
+html += "<div class='item'><b>" + (i+1) + ". " + (daftar[i].idtoko ? daftar[i].idtoko + " - " : "") + daftar[i].toko + "</b><br>";
 html += daftar[i].periode + "<br>Total: <b>" + rp(daftar[i].total) + "</b><br>";
 if(daftar[i].pdf){ html += "<a href='" + daftar[i].pdf + "' target='_blank'>Lihat PDF</a><br>"; }
 html += "<button onclick='hapusToko(" + i + ")'>Hapus</button></div>";
@@ -183,7 +216,7 @@ localStorage.setItem("claim_daftar", JSON.stringify(daftar));
 }
 function hapusToko(i){ daftar.splice(i,1); tampilDaftar(); }
 function tampilHistory(){
-var ft = val("fToko").toLowerCase();
+var ft = val("fToko").trim().toLowerCase();
 var dari = val("fDari");
 var sampai = val("fSampai");
 var html = "";
@@ -191,12 +224,13 @@ var jumlah = 0;
 var total = 0;
 for(var i=hist.length-1;i>=0;i--){
 var h = hist[i];
-if(ft && h.toko.toLowerCase().indexOf(ft) == -1) continue;
+var id = h.idtoko || "";
+if(ft && h.toko.toLowerCase().indexOf(ft) == -1 && id.toLowerCase().indexOf(ft) == -1) continue;
 if(dari && h.tanggal < dari) continue;
 if(sampai && h.tanggal > sampai) continue;
 jumlah++;
 total += h.total;
-html += "<div class='item hist'><b>" + h.toko + "</b><br>";
+html += "<div class='item hist'><b>" + (id ? id + " - " : "") + h.toko + "</b><br>";
 html += "Tanggal Claim: " + tgl(h.tanggal) + "<br>";
 html += "Periode: " + h.periode + "<br>";
 html += "Total: <b>" + rp(h.total) + "</b><br>";
@@ -218,16 +252,16 @@ tampilHistory();
 function hapusHistory(){ if(confirm("Hapus semua history?")){ hist=[]; tampilHistory(); } }
 function tambahToko(){
 if(!val("toko").trim()){ alert("Nama toko belum diisi"); return; }
-master[val("toko").trim()] = {rekening:val("rekening"), namarekening:val("namarekening")};
+master[val("toko").trim()] = {idtoko:val("idtoko").trim(), rekening:val("rekening"), namarekening:val("namarekening")};
 localStorage.setItem("claim_master", JSON.stringify(master));
 var d = new Date();
 var tanggal = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
-var data = {toko:val("toko"), rekening:val("rekening"), namarekening:val("namarekening"), periode:periode(), transaksi:angka("transaksi"), bonus:angka("bonus"), userbaru:angka("userbaru"), total:hitung(), pdf:val("linkdrive").trim(), tanggal:tanggal};
+var data = {idtoko:val("idtoko").trim(), toko:val("toko"), rekening:val("rekening"), namarekening:val("namarekening"), periode:periode(), transaksi:angka("transaksi"), bonus:angka("bonus"), userbaru:angka("userbaru"), total:hitung(), pdf:val("linkdrive").trim(), tanggal:tanggal};
 daftar.push(data);
 hist.push(data);
 tampilDaftar();
 tampilHistory();
-var kosong = ["toko","rekening","namarekening","transaksi","bonus","userbaru","linkdrive"];
+var kosong = ["idtoko","toko","rekening","namarekening","transaksi","bonus","userbaru","linkdrive"];
 for(var i=0;i<kosong.length;i++){ el(kosong[i]).value = ""; }
 el("infoToko").innerHTML = "";
 previewDrive();
@@ -237,10 +271,10 @@ alert("Masuk daftar dan history bree");
 }
 function simpanExcel(){
 if(!daftar.length){ alert("Tambah toko dulu"); return; }
-var data = [["Nama Toko","No Rekening","Nama Rekening","Periode","Nominal Transaksi","Nominal Bonus Keluar","Nominal User Baru","Total Claim","Link PDF Claim"]];
+var data = [["ID Toko","Nama Toko","No Rekening","Nama Rekening","Periode","Nominal Transaksi","Nominal Bonus Keluar","Nominal User Baru","Total Claim","Link PDF Claim"]];
 for(var i=0;i<daftar.length;i++){
 var d = daftar[i];
-data.push([d.toko,d.rekening,d.namarekening,d.periode,d.transaksi,d.bonus,d.userbaru,d.total,d.pdf]);
+data.push([d.idtoko || "",d.toko,d.rekening,d.namarekening,d.periode,d.transaksi,d.bonus,d.userbaru,d.total,d.pdf]);
 }
 var ws = XLSX.utils.aoa_to_sheet(data);
 var wb = XLSX.utils.book_new();
@@ -256,13 +290,16 @@ tampilDaftar();
 hitung();
 }
 for(var i=0;i<daftar.length;i++){
-master[daftar[i].toko] = {rekening:daftar[i].rekening, namarekening:daftar[i].namarekening};
+if(!master[daftar[i].toko] || daftar[i].idtoko){
+master[daftar[i].toko] = {idtoko:daftar[i].idtoko || "", rekening:daftar[i].rekening, namarekening:daftar[i].namarekening};
+}
 }
 for(var j=0;j<ids.length;j++){
 el(ids[j]).value = localStorage.getItem("claim_"+ids[j]) || "";
 el(ids[j]).addEventListener("input", hitung);
 }
 el("toko").addEventListener("input", cekToko);
+el("idtoko").addEventListener("input", cekId);
 if(!val("mulai") || !val("sampai")){
 var sekarang = new Date();
 var mulai = new Date();
