@@ -73,6 +73,7 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <input id="fSampai" type="date" oninput="tampilHistory()">
 <button class="hapus" onclick="resetFilter()">Tampilkan Semua History</button>
 <div class="total">Total History Terfilter<br><b id="totalHist">Rp. 0</b></div>
+<button onclick="simpanExcelHistory()">Simpan Excel History</button>
 <div id="history"></div>
 <button class="hapus" onclick="hapusHistory()">Hapus Semua History</button>
 </div>
@@ -215,32 +216,55 @@ el("daftar").innerHTML = html || "Belum ada toko.";
 localStorage.setItem("claim_daftar", JSON.stringify(daftar));
 }
 function hapusToko(i){ daftar.splice(i,1); tampilDaftar(); }
-function tampilHistory(){
+function historyTerfilter(){
 var ft = val("fToko").trim().toLowerCase();
 var dari = val("fDari");
 var sampai = val("fSampai");
-var html = "";
-var jumlah = 0;
-var total = 0;
+var hasil = [];
 for(var i=hist.length-1;i>=0;i--){
 var h = hist[i];
 var id = h.idtoko || "";
 if(ft && h.toko.toLowerCase().indexOf(ft) == -1 && id.toLowerCase().indexOf(ft) == -1) continue;
 if(dari && h.tanggal < dari) continue;
 if(sampai && h.tanggal > sampai) continue;
-jumlah++;
+hasil.push(h);
+}
+return hasil;
+}
+function tampilHistory(){
+var hasil = historyTerfilter();
+var html = "";
+var total = 0;
+for(var i=0;i<hasil.length;i++){
+var h = hasil[i];
 total += h.total;
-html += "<div class='item hist'><b>" + (id ? id + " - " : "") + h.toko + "</b><br>";
+html += "<div class='item hist'><b>" + (h.idtoko ? h.idtoko + " - " : "") + h.toko + "</b><br>";
 html += "Tanggal Claim: " + tgl(h.tanggal) + "<br>";
 html += "Periode: " + h.periode + "<br>";
 html += "Total: <b>" + rp(h.total) + "</b><br>";
 if(h.pdf){ html += "<a href='" + h.pdf + "' target='_blank'>Lihat PDF</a>"; }
 html += "</div>";
 }
-el("jHist").innerHTML = jumlah;
+el("jHist").innerHTML = hasil.length;
 el("totalHist").innerHTML = rp(total);
 el("history").innerHTML = html || "Gak ada history yang cocok.";
 localStorage.setItem("claim_history", JSON.stringify(hist));
+}
+function simpanExcelHistory(){
+var hasil = historyTerfilter();
+if(!hasil.length){ alert("Gak ada history yang terfilter bree"); return; }
+var data = [["Tanggal Claim","ID Toko","Nama Toko","No Rekening","Nama Rekening","Periode","Nominal Transaksi","Nominal Bonus Keluar","Nominal User Baru","Total Claim","Link PDF Claim"]];
+var total = 0;
+for(var i=0;i<hasil.length;i++){
+var h = hasil[i];
+total += h.total;
+data.push([tgl(h.tanggal),h.idtoko || "",h.toko,h.rekening,h.namarekening,h.periode,h.transaksi,h.bonus,h.userbaru,h.total,h.pdf]);
+}
+data.push(["","","","","","","","","TOTAL",total,""]);
+var ws = XLSX.utils.aoa_to_sheet(data);
+var wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, ws, "History Claim");
+XLSX.writeFile(wb, "history-claim.xlsx");
 }
 function resetFilter(){
 el("fToko").value="";
