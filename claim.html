@@ -17,15 +17,15 @@ input{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;border:1px so
 button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;background:#1b7a2e;color:#fff;font-size:16px;font-weight:bold}
 .tambah{background:#1565c0}
 .hapus{background:#eee;color:#333}
-#namaPdf,#teksPeriode,#infoToko{font-size:14px;color:#555;margin-top:8px;word-break:break-all}
+#namaPdf,#teksPeriode,#infoToko,#infoDrive{font-size:14px;color:#555;margin-top:8px;word-break:break-all}
 #infoToko{color:#1b7a2e;font-weight:bold}
 #isiPdf canvas{width:100%;border:1px solid #ccc;border-radius:8px;margin-top:10px}
+#previewDrive{width:100%;height:480px;border:1px solid #ccc;border-radius:8px;margin-top:10px;display:none}
 .item{border:1px solid #ddd;border-radius:12px;padding:12px;margin-top:10px;font-size:14px}
 .item b{font-size:16px}
 .item button{width:auto;padding:8px 12px;margin-top:8px;background:#d32f2f;font-size:14px}
 #saran{border:1px solid #1b7a2e;border-radius:10px;margin-top:6px;overflow:hidden;display:none}
 #saran div{padding:12px;background:#e8f5e9;border-bottom:1px solid #c8e6c9;font-size:16px}
-#saran div:active{background:#c8e6c9}
 </style>
 </head>
 <body>
@@ -50,7 +50,11 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <input id="bonus" inputmode="numeric" placeholder="0">
 <label>Nominal User Baru</label>
 <input id="userbaru" inputmode="numeric" placeholder="0">
-<label>Upload File PDF Claim</label>
+<label>Link PDF Google Drive</label>
+<input id="linkdrive" placeholder="Paste link Google Drive di sini">
+<div id="infoDrive"></div>
+<iframe id="previewDrive"></iframe>
+<label>Atau Upload File PDF Claim</label>
 <input id="pdf" type="file" accept="application/pdf,.pdf">
 <div id="namaPdf"></div>
 <div id="isiPdf"></div>
@@ -64,7 +68,7 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 </div>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-const ids=['toko','rekening','namarekening','mulai','sampai','transaksi','bonus','userbaru'];
+const ids=['toko','rekening','namarekening','mulai','sampai','transaksi','bonus','userbaru','linkdrive'];
 const nominal=['transaksi','bonus','userbaru'];
 const val=id=>document.getElementById(id).value;
 const angka=id=>parseInt(val(id).replace(/\D/g,''))||0;
@@ -74,6 +78,21 @@ let daftar=JSON.parse(localStorage.getItem('claim_daftar')||'[]');
 let master=JSON.parse(localStorage.getItem('claim_master')||'{}');
 daftar.forEach(d=>{master[d.toko]={rekening:d.rekening,namarekening:d.namarekening};});
 localStorage.setItem('claim_master',JSON.stringify(master));
+function previewDrive(){
+const link=val('linkdrive').trim();
+const frame=document.getElementById('previewDrive');
+const info=document.getElementById('infoDrive');
+if(!link){frame.style.display='none';frame.src='';info.textContent='';return;}
+const cocok=link.match(/\/d\/([^\/]+)/)||link.match(/[?&]id=([^&]+)/);
+if(cocok){
+frame.src='https://drive.google.com/file/d/'+cocok[1]+'/preview';
+frame.style.display='block';
+info.textContent='Cek PDF di bawah ini, bener gak bree? Kalo kosong, link Drive-nya belum di-share ke "Siapa saja yang memiliki link".';
+}else{
+frame.style.display='none';
+info.textContent='Link Drive gak kebaca bree, copy link dari tombol Bagikan di Drive ya.';
+}
+}
 function pilihToko(nama){
 document.getElementById('toko').value=nama;
 document.getElementById('rekening').value=master[nama].rekening||'';
@@ -110,8 +129,17 @@ document.getElementById('grandTotal').textContent=rp(daftar.reduce((a,d)=>a+d.to
 document.getElementById('daftar').innerHTML=daftar.map((d,i)=>`
 <div class="item"><b>${i+1}. ${d.toko}</b><br>
 ${d.periode}<br>Total: <b>${rp(d.total)}</b><br>
+${d.pdf?`<a href="${d.pdf}" target="_blank">Lihat PDF</a><br>`:''}
 <button onclick="hapusToko(${i})">Hapus</button></div>`).join('')||'<p>Belum ada toko. Isi form lalu klik + Tambah Toko.</p>';
 localStorage.setItem('claim_daftar',JSON.stringify(daftar));
+}
+function bersihPdf(){
+document.getElementById('linkdrive').value='';
+document.getElementById('pdf').value='';
+document.getElementById('namaPdf').textContent='';
+document.getElementById('isiPdf').innerHTML='';
+namaPdf='';
+previewDrive();
 }
 function tambahToko(){
 if(!val('toko').trim()){alert('Nama toko belum diisi bree');return;}
@@ -120,16 +148,13 @@ localStorage.setItem('claim_master',JSON.stringify(master));
 daftar.push({
 toko:val('toko'),rekening:val('rekening'),namarekening:val('namarekening'),
 periode:teksPeriode(),transaksi:angka('transaksi'),bonus:angka('bonus'),
-userbaru:angka('userbaru'),total:hitung(),pdf:namaPdf
+userbaru:angka('userbaru'),total:hitung(),pdf:val('linkdrive').trim()||namaPdf
 });
 tampilDaftar();
 ['toko','rekening','namarekening','transaksi','bonus','userbaru'].forEach(id=>document.getElementById(id).value='');
 document.getElementById('infoToko').textContent='';
 document.getElementById('saran').style.display='none';
-document.getElementById('pdf').value='';
-document.getElementById('namaPdf').textContent='';
-document.getElementById('isiPdf').innerHTML='';
-namaPdf='';
+bersihPdf();
 hitung();
 window.scrollTo({top:0,behavior:'smooth'});
 alert('Toko ditambah dan kesimpen. Sekarang isi toko berikutnya bree.');
@@ -156,6 +181,7 @@ tampilSaran();
 const nama=Object.keys(master).find(t=>t.toLowerCase()===val('toko').trim().toLowerCase());
 if(nama)pilihToko(nama);
 }
+if(id==='linkdrive')previewDrive();
 });
 });
 if(!val('sampai')||!val('mulai')){
@@ -193,11 +219,11 @@ document.getElementById('namaPdf').textContent='PDF gagal dibuka: '+err.message;
 function simpanExcel(){
 if(!daftar.length){alert('Tambah toko dulu bree, klik + Tambah Toko');return;}
 const data=[
-['Nama Toko','No Rekening','Nama Rekening','Periode','Nominal Transaksi','Nominal Bonus Keluar','Nominal User Baru','Total Claim','File PDF Claim'],
+['Nama Toko','No Rekening','Nama Rekening','Periode','Nominal Transaksi','Nominal Bonus Keluar','Nominal User Baru','Total Claim','Link PDF Claim'],
 ...daftar.map(d=>[d.toko,d.rekening,d.namarekening,d.periode,d.transaksi,d.bonus,d.userbaru,d.total,d.pdf])
 ];
 const ws=XLSX.utils.aoa_to_sheet(data);
-ws['!cols']=[{wch:18},{wch:18},{wch:18},{wch:38},{wch:18},{wch:20},{wch:18},{wch:16},{wch:24}];
+ws['!cols']=[{wch:18},{wch:18},{wch:18},{wch:38},{wch:18},{wch:20},{wch:18},{wch:16},{wch:40}];
 for(let r=2;r<=daftar.length+1;r++){
 ['E','F','G','H'].forEach(c=>{ws[c+r].z='"Rp. "#,##0';});
 }
@@ -209,16 +235,14 @@ function hapus(){
 if(!confirm('Hapus semua data dan daftar toko? Database toko tetap kesimpen.'))return;
 ids.forEach(id=>{document.getElementById(id).value='';localStorage.removeItem('claim_'+id)});
 daftar=[];
-document.getElementById('pdf').value='';
-document.getElementById('namaPdf').textContent='';
-document.getElementById('isiPdf').innerHTML='';
+bersihPdf();
 document.getElementById('infoToko').textContent='';
-namaPdf='';
 tampilDaftar();
 hitung();
 }
 tampilDaftar();
 hitung();
+previewDrive();
 </script>
 </body>
 </html>
