@@ -22,8 +22,10 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 .item{border:1px solid #ddd;border-radius:12px;padding:12px;margin-top:10px;font-size:14px}
 .item b{font-size:16px}
 .item button{width:auto;padding:8px 12px;margin-top:8px;background:#d32f2f;font-size:14px}
+.hist{border-left:5px solid #1565c0;background:#f5f9ff}
 #saran{border:1px solid #1b7a2e;border-radius:10px;margin-top:6px;overflow:hidden;display:none}
 #saran div{padding:12px;background:#e8f5e9;border-bottom:1px solid #c8e6c9;font-size:16px}
+hr{margin:28px 0;border:0;border-top:2px solid #eee}
 </style>
 </head>
 <body>
@@ -59,6 +61,15 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <div class="total">Total Semua Toko<br><b id="grandTotal">Rp. 0</b></div>
 <button onclick="simpanExcel()">Simpan Excel</button>
 <button class="hapus" onclick="hapus()">Hapus Semua</button>
+<hr>
+<h3>History Claim (<span id="jumlahHistory">0</span>)</h3>
+<label>Filter Per Toko</label>
+<input id="filterToko" placeholder="Ketik nama toko... contoh: Glori">
+<label>Filter Per Tanggal Claim</label>
+<input id="filterTanggal" type="date">
+<button class="hapus" onclick="resetFilter()">Tampilkan Semua History</button>
+<div id="history"></div>
+<button class="hapus" onclick="hapusHistory()">Hapus Semua History</button>
 </div>
 <script>
 const ids=['toko','rekening','namarekening','mulai','sampai','transaksi','bonus','userbaru','linkdrive'];
@@ -68,8 +79,17 @@ const angka=id=>parseInt(val(id).replace(/\D/g,''))||0;
 const rp=n=>'Rp. '+n.toLocaleString('id-ID');
 let daftar=JSON.parse(localStorage.getItem('claim_daftar')||'[]');
 let master=JSON.parse(localStorage.getItem('claim_master')||'{}');
+let history=JSON.parse(localStorage.getItem('claim_history')||'[]');
 daftar.forEach(d=>{master[d.toko]={rekening:d.rekening,namarekening:d.namarekening};});
 localStorage.setItem('claim_master',JSON.stringify(master));
+function hariIni(){
+const d=new Date();
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function formatTanggal(t){
+if(!t)return '';
+return new Date(t+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+}
 function previewDrive(){
 const link=val('linkdrive').trim();
 const frame=document.getElementById('previewDrive');
@@ -101,10 +121,6 @@ if(!ketik||!cocok.length){kotak.style.display='none';return;}
 kotak.innerHTML=cocok.map(t=>`<div onclick="pilihToko('${t.replace(/'/g,"\\'")}')">${t}</div>`).join('');
 kotak.style.display='block';
 }
-function formatTanggal(t){
-if(!t)return '';
-return new Date(t+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
-}
 function teksPeriode(){
 return formatTanggal(val('mulai'))+' sd '+formatTanggal(val('sampai'));
 }
@@ -125,84 +141,56 @@ ${d.pdf?`<a href="${d.pdf}" target="_blank">Lihat PDF</a><br>`:''}
 <button onclick="hapusToko(${i})">Hapus</button></div>`).join('')||'<p>Belum ada toko. Isi form lalu klik + Tambah Toko.</p>';
 localStorage.setItem('claim_daftar',JSON.stringify(daftar));
 }
+function tampilHistory(){
+const fToko=val('filterToko').trim().toLowerCase();
+const fTanggal=val('filterTanggal');
+const hasil=history.filter(h=>
+(!fToko||h.toko.toLowerCase().includes(fToko))&&
+(!fTanggal||h.tanggal===fTanggal)
+);
+document.getElementById('jumlahHistory').textContent=hasil.length;
+document.getElementById('history').innerHTML=hasil.slice().reverse().map(h=>`
+<div class="item hist"><b>${h.toko}</b><br>
+Tanggal Claim: ${formatTanggal(h.tanggal)}<br>
+Periode: ${h.periode}<br>
+Total: <b>${rp(h.total)}</b><br>
+${h.pdf?`<a href="${h.pdf}" target="_blank">Lihat PDF</a>`:''}</div>`).join('')||'<p>Gak ada history yang cocok bree.</p>';
+localStorage.setItem('claim_history',JSON.stringify(history));
+}
+function resetFilter(){
+document.getElementById('filterToko').value='';
+document.getElementById('filterTanggal').value='';
+tampilHistory();
+}
+function hapusHistory(){
+if(!confirm('Hapus SEMUA history claim bree?'))return;
+history=[];
+tampilHistory();
+}
 function tambahToko(){
 if(!val('toko').trim()){alert('Nama toko belum diisi bree');return;}
 master[val('toko').trim()]={rekening:val('rekening'),namarekening:val('namarekening')};
 localStorage.setItem('claim_master',JSON.stringify(master));
-daftar.push({
+const data={
 toko:val('toko'),rekening:val('rekening'),namarekening:val('namarekening'),
 periode:teksPeriode(),transaksi:angka('transaksi'),bonus:angka('bonus'),
-userbaru:angka('userbaru'),total:hitung(),pdf:val('linkdrive').trim()
-});
+userbaru:angka('userbaru'),total:hitung(),pdf:val('linkdrive').trim(),
+tanggal:hariIni()
+};
+daftar.push(data);
+history.push(data);
 tampilDaftar();
+tampilHistory();
 ['toko','rekening','namarekening','transaksi','bonus','userbaru','linkdrive'].forEach(id=>document.getElementById(id).value='');
 document.getElementById('infoToko').textContent='';
 document.getElementById('saran').style.display='none';
 previewDrive();
 hitung();
 window.scrollTo({top:0,behavior:'smooth'});
-alert('Toko ditambah dan kesimpen. Sekarang isi toko berikutnya bree.');
+alert('Toko ditambah, masuk daftar dan history bree.');
 }
 function hapusToko(i){
 daftar.splice(i,1);
 tampilDaftar();
 }
-ids.forEach(id=>{
-const el=document.getElementById(id);
-el.value=localStorage.getItem('claim_'+id)||'';
-if(nominal.includes(id)&&el.value){
-el.value=(parseInt(el.value.replace(/\D/g,''))||0).toLocaleString('id-ID');
-}
-el.addEventListener('input',()=>{
-if(nominal.includes(id)){
-const n=parseInt(el.value.replace(/\D/g,''))||0;
-el.value=n?n.toLocaleString('id-ID'):'';
-}
-hitung();
-if(id==='toko'){
-document.getElementById('infoToko').textContent='';
-tampilSaran();
-const nama=Object.keys(master).find(t=>t.toLowerCase()===val('toko').trim().toLowerCase());
-if(nama)pilihToko(nama);
-}
-if(id==='linkdrive')previewDrive();
-});
-});
-if(!val('sampai')||!val('mulai')){
-const hariIni=new Date();
-const mulai=new Date();
-mulai.setDate(hariIni.getDate()-13);
-const keInput=d=>d.toISOString().slice(0,10);
-document.getElementById('sampai').value=keInput(hariIni);
-document.getElementById('mulai').value=keInput(mulai);
-}
-function simpanExcel(){
-if(!daftar.length){alert('Tambah toko dulu bree, klik + Tambah Toko');return;}
-const data=[
-['Nama Toko','No Rekening','Nama Rekening','Periode','Nominal Transaksi','Nominal Bonus Keluar','Nominal User Baru','Total Claim','Link PDF Claim'],
-...daftar.map(d=>[d.toko,d.rekening,d.namarekening,d.periode,d.transaksi,d.bonus,d.userbaru,d.total,d.pdf])
-];
-const ws=XLSX.utils.aoa_to_sheet(data);
-ws['!cols']=[{wch:18},{wch:18},{wch:18},{wch:38},{wch:18},{wch:20},{wch:18},{wch:16},{wch:40}];
-for(let r=2;r<=daftar.length+1;r++){
-['E','F','G','H'].forEach(c=>{ws[c+r].z='"Rp. "#,##0';});
-}
-const wb=XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(wb,ws,'Claim');
-XLSX.writeFile(wb,'claim.xlsx');
-}
-function hapus(){
-if(!confirm('Hapus semua data dan daftar toko? Database toko tetap kesimpen.'))return;
-ids.forEach(id=>{document.getElementById(id).value='';localStorage.removeItem('claim_'+id)});
-daftar=[];
-previewDrive();
-document.getElementById('infoToko').textContent='';
-tampilDaftar();
-hitung();
-}
-tampilDaftar();
-hitung();
-previewDrive();
-</script>
-</body>
-</html>
+ids.forEach
