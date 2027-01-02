@@ -22,8 +22,8 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 .item{border:1px solid #ddd;border-radius:12px;padding:12px;margin-top:10px;font-size:14px}
 .item button{width:auto;padding:8px 12px;background:#d32f2f}
 .hist{border-left:5px solid #1565c0;background:#f5f9ff}
-#saran{border:1px solid #1b7a2e;border-radius:10px;margin-top:6px;display:none}
-#saran div{padding:12px;background:#e8f5e9}
+.saran{border:1px solid #1b7a2e;border-radius:10px;margin-top:6px;display:none;overflow:hidden}
+.saran div{padding:12px;background:#e8f5e9;border-bottom:1px solid #c8e6c9}
 </style>
 </head>
 <body>
@@ -31,7 +31,7 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <h2>Dashboard Claim</h2>
 <label>Nama Toko</label>
 <input id="toko" autocomplete="off" placeholder="Ketik nama toko">
-<div id="saran"></div>
+<div id="saran" class="saran"></div>
 <div id="infoToko" class="kecil"></div>
 <label>No Rekening</label>
 <input id="rekening" inputmode="numeric">
@@ -62,7 +62,8 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <hr>
 <h3>History Claim (<span id="jHist">0</span>)</h3>
 <label>Filter Per Toko</label>
-<input id="fToko" placeholder="Contoh: Glori" oninput="tampilHistory()">
+<input id="fToko" autocomplete="off" placeholder="Ketik nama toko" oninput="cekFilter()" onfocus="cekFilter()">
+<div id="saranFilter" class="saran"></div>
 <label>Dari Tanggal Claim</label>
 <input id="fDari" type="date" oninput="tampilHistory()">
 <label>Sampai Tanggal Claim</label>
@@ -138,6 +139,33 @@ el("saran").innerHTML = html;
 el("saran").style.display = (ketik && ada) ? "block" : "none";
 hitung();
 }
+function pilihFilter(nama){
+el("fToko").value = nama;
+el("saranFilter").style.display = "none";
+tampilHistory();
+}
+function cekFilter(){
+var ketik = val("fToko").trim().toLowerCase();
+var html = "";
+var ada = false;
+var sudah = {};
+var semuaToko = [];
+for(var nama in master){ semuaToko.push(nama); }
+for(var i=0;i<daftar.length;i++){ semuaToko.push(daftar[i].toko); }
+for(var j=0;j<hist.length;j++){ semuaToko.push(hist[j].toko); }
+for(var k=0;k<semuaToko.length;k++){
+var toko = semuaToko[k];
+if(!toko || sudah[toko.toLowerCase()]) continue;
+sudah[toko.toLowerCase()] = true;
+if(toko.toLowerCase().indexOf(ketik) > -1 && toko.toLowerCase() != ketik){
+html += "<div onclick=\"pilihFilter(this.innerHTML)\">" + toko + "</div>";
+ada = true;
+}
+}
+el("saranFilter").innerHTML = html;
+el("saranFilter").style.display = ada ? "block" : "none";
+tampilHistory();
+}
 function tampilDaftar(){
 var total = 0;
 var html = "";
@@ -180,7 +208,13 @@ el("totalHist").innerHTML = rp(total);
 el("history").innerHTML = html || "Gak ada history yang cocok.";
 localStorage.setItem("claim_history", JSON.stringify(hist));
 }
-function resetFilter(){ el("fToko").value=""; el("fDari").value=""; el("fSampai").value=""; tampilHistory(); }
+function resetFilter(){
+el("fToko").value="";
+el("fDari").value="";
+el("fSampai").value="";
+el("saranFilter").style.display="none";
+tampilHistory();
+}
 function hapusHistory(){ if(confirm("Hapus semua history?")){ hist=[]; tampilHistory(); } }
 function tambahToko(){
 if(!val("toko").trim()){ alert("Nama toko belum diisi"); return; }
