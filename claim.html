@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claim</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 body{font-family:Arial;background:#f2f4f7;margin:0;padding:16px}
 .card{max-width:480px;margin:auto;background:#fff;padding:20px;border-radius:16px}
@@ -100,10 +99,10 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <button class="backup" onclick="backupData()">Backup Data</button>
 </div>
 <script>
-var SUPABASE_URL = "https://jssoxeyxjzogwtsjqkkj.supabase.co";
-var SUPABASE_KEY = "sb_publishable_ZYE2ersQlLwbXvZHnAUVaQ_AuGJVcC2";
-var db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-var userAktif = null;
+var SB = "https://jssoxeyxjzogwtsjqkkj.supabase.co";
+var KEY = "sb_publishable_ZYE2ersQlLwbXvZHnAUVaQ_AuGJVcC2";
+var token = localStorage.getItem("claim_token") || "";
+var emailAktif = localStorage.getItem("claim_email") || "";
 var ids = ["idtoko","toko","teamleader","rekening","namarekening","mulai","sampai","transaksi","bonus","userbaru","linkdrive"];
 var daftar = JSON.parse(localStorage.getItem("claim_daftar") || "[]");
 var master = {};
@@ -138,4 +137,343 @@ var link = val("linkdrive");
 var cocok = link.match(/\/d\/([^\/]+)/);
 if(!cocok){ cocok = link.match(/[?&]id=([^&]+)/); }
 if(cocok){
-el("preview").src = "https://drive.google.com/file/d/" +
+el("preview").src = "https://drive.google.com/file/d/" + cocok[1] + "/preview";
+el("preview").style.display = "block";
+el("infoDrive").innerHTML = "Cek PDF-nya bener gak bree?";
+}else{
+el("preview").style.display = "none";
+el("infoDrive").innerHTML = link ? "Link Drive gak kebaca bree" : "";
+}
+}
+function api(path, method, body, prefer){
+var h = {"apikey":KEY, "Authorization":"Bearer " + (token || KEY), "Content-Type":"application/json"};
+if(prefer) h["Prefer"] = prefer;
+return fetch(SB + path, {method:method, headers:h, body:body ? JSON.stringify(body) : null}).then(function(r){
+return r.text().then(function(txt){
+var data = null;
+try{ data = txt ? JSON.parse(txt) : null; }catch(e){}
+if(!r.ok){ throw new Error((data && (data.message || data.msg || data.error_description || data.hint)) || txt || ("Error " + r.status)); }
+return data;
+});
+});
+}
+function daftarAkun(){
+el("infoLogin").innerHTML = "Lagi daftar...";
+api("/auth/v1/signup","POST",{email:val("email").trim(), password:val("password")}).then(function(data){
+if(data && data.access_token){
+token = data.access_token;
+emailAktif = val("email").trim();
+localStorage.setItem("claim_token", token);
+localStorage.setItem("claim_email", emailAktif);
+cekLogin();
+}else{
+el("infoLogin").innerHTML = "Daftar berhasil bree. Cek email buat verifikasi, terus klik Login.";
+}
+}).catch(function(e){ el("infoLogin").innerHTML = "Gagal daftar: " + e.message; });
+}
+function login(){
+el("infoLogin").innerHTML = "Lagi login...";
+api("/auth/v1/token?grant_type=password","POST",{email:val("email").trim(), password:val("password")}).then(function(data){
+token = data.access_token;
+emailAktif = val("email").trim();
+localStorage.setItem("claim_token", token);
+localStorage.setItem("claim_email", emailAktif);
+cekLogin();
+}).catch(function(e){ el("infoLogin").innerHTML = "Gagal login: " + e.message; });
+}
+function logout(){
+token = "";
+emailAktif = "";
+localStorage.removeItem("claim_token");
+localStorage.removeItem("claim_email");
+location.reload();
+}
+function cekLogin(){
+if(!token){
+el("loginCard").style.display = "block";
+el("app").style.display = "none";
+return;
+}
+el("userEmail").innerHTML = emailAktif;
+el("loginCard").style.display = "none";
+el("app").style.display = "block";
+muatData();
+}
+function muatData(){
+el("infoData").innerHTML = "Lagi ambil data bareng...";
+api("/rest/v1/toko?select=*&order=nama.asc","GET").then(function(data){
+master = {};
+for(var i=0;i<data.length;i++){
+var t = data[i];
+master[t.nama] = {idtoko:t.idtoko || "", teamleader:t.teamleader || "", rekening:t.rekening || "", namarekening:t.namarekening || ""};
+}
+return api("/rest/v1/claim_history?select=*&order=created_at.asc","GET");
+}).then(function(data){
+hist = data;
+el("infoData").innerHTML = "Data bareng ke-update: " + Object.keys(master).length + " toko, " + hist.length + " history.";
+tampilDaftar();
+tampilHistory();
+hitung();
+}).catch(function(e){
+el("infoData").innerHTML = "Gagal ambil data: " + e.message + " (kalo token expired, logout terus login lagi bree)";
+});
+}
+function labelToko(nama){
+var id = master[nama] && master[nama].idtoko ? master[nama].idtoko : "";
+return id ? id + " - " + nama : nama;
+}
+function pilihToko(nama){
+el("toko").value = nama;
+el("idtoko").value = master[nama].idtoko || "";
+el("teamleader").value = master[nama].teamleader || "";
+el("rekening").value = master[nama].rekening || "";
+el("namarekening").value = master[nama].namarekening || "";
+el("infoToko").innerHTML = "ID, team leader dan rekening otomatis keisi";
+el("saran").style.display = "none";
+el("saranId").style.display = "none";
+hitung();
+}
+function pilihDariSaran(elm){ pilihToko(elm.getAttribute("data-toko")); }
+function buatSaran(ketik){
+var html = "";
+var ada = false;
+for(var nama in master){
+var id = master[nama].idtoko || "";
+var cocokNama = nama.toLowerCase().indexOf(ketik) > -1;
+var cocokId = id.toLowerCase().indexOf(ketik) > -1;
+if((cocokNama || cocokId) && nama.toLowerCase() != ketik && id.toLowerCase() != ketik){
+html += "<div data-toko=\"" + nama + "\" onclick=\"pilihDariSaran(this)\">" + labelToko(nama) + "</div>";
+ada = true;
+}
+}
+return ada ? html : "";
+}
+function cekToko(){
+var ketik = val("toko").trim().toLowerCase();
+for(var nama in master){
+if(nama.toLowerCase() == ketik){ pilihToko(nama); return; }
+}
+var html = buatSaran(ketik);
+el("saran").innerHTML = html;
+el("saran").style.display = (ketik && html) ? "block" : "none";
+hitung();
+}
+function cekId(){
+var ketik = val("idtoko").trim().toLowerCase();
+for(var nama in master){
+var id = master[nama].idtoko || "";
+if(id && id.toLowerCase() == ketik){ pilihToko(nama); return; }
+}
+var html = buatSaran(ketik);
+el("saranId").innerHTML = html;
+el("saranId").style.display = (ketik && html) ? "block" : "none";
+hitung();
+}
+function pilihLeader(elm){
+el("teamleader").value = elm.innerHTML;
+el("saranLeader").style.display = "none";
+hitung();
+}
+function cekLeader(){
+var ketik = val("teamleader").trim().toLowerCase();
+var html = "";
+var ada = false;
+var sudah = {};
+var semua = [];
+for(var nama in master){ if(master[nama].teamleader) semua.push(master[nama].teamleader); }
+for(var i=0;i<hist.length;i++){ if(hist[i].teamleader) semua.push(hist[i].teamleader); }
+for(var k=0;k<semua.length;k++){
+var leader = semua[k];
+if(sudah[leader.toLowerCase()]) continue;
+sudah[leader.toLowerCase()] = true;
+if(leader.toLowerCase().indexOf(ketik) > -1 && leader.toLowerCase() != ketik){
+html += "<div onclick=\"pilihLeader(this)\">" + leader + "</div>";
+ada = true;
+}
+}
+el("saranLeader").innerHTML = html;
+el("saranLeader").style.display = (ketik && ada) ? "block" : "none";
+hitung();
+}
+function pilihFilterDariSaran(elm){
+el("fToko").value = elm.getAttribute("data-toko");
+el("saranFilter").style.display = "none";
+tampilHistory();
+}
+function cekFilter(){
+var ketik = val("fToko").trim().toLowerCase();
+var html = "";
+var ada = false;
+var sudah = {};
+var semua = [];
+for(var nama in master){ semua.push({idtoko:master[nama].idtoko || "", toko:nama}); }
+for(var j=0;j<hist.length;j++){ semua.push({idtoko:hist[j].idtoko || "", toko:hist[j].toko}); }
+for(var k=0;k<semua.length;k++){
+var item = semua[k];
+var kunci = (item.idtoko + "|" + item.toko).toLowerCase();
+if(!item.toko || sudah[kunci]) continue;
+sudah[kunci] = true;
+var cocok = item.toko.toLowerCase().indexOf(ketik) > -1 || item.idtoko.toLowerCase().indexOf(ketik) > -1;
+if(cocok && item.toko.toLowerCase() != ketik){
+var label = item.idtoko ? item.idtoko + " - " + item.toko : item.toko;
+html += "<div data-toko=\"" + item.toko + "\" onclick=\"pilihFilterDariSaran(this)\">" + label + "</div>";
+ada = true;
+}
+}
+el("saranFilter").innerHTML = html;
+el("saranFilter").style.display = ada ? "block" : "none";
+tampilHistory();
+}
+function tampilDaftar(){
+var total = 0;
+var html = "";
+for(var i=0;i<daftar.length;i++){
+total += daftar[i].total;
+html += "<div class='item'><b>" + (i+1) + ". " + (daftar[i].idtoko ? daftar[i].idtoko + " - " : "") + daftar[i].toko + "</b><br>";
+if(daftar[i].teamleader){ html += "Team Leader: " + daftar[i].teamleader + "<br>"; }
+html += daftar[i].periode + "<br>Total: <b>" + rp(daftar[i].total) + "</b><br>";
+if(daftar[i].pdf){ html += "<a href='" + daftar[i].pdf + "' target='_blank'>Lihat PDF</a><br>"; }
+html += "<button onclick='hapusToko(" + i + ")'>Hapus</button></div>";
+}
+el("jumlah").innerHTML = daftar.length;
+el("grand").innerHTML = rp(total);
+el("daftar").innerHTML = html || "Belum ada toko.";
+localStorage.setItem("claim_daftar", JSON.stringify(daftar));
+}
+function hapusToko(i){ daftar.splice(i,1); tampilDaftar(); }
+function historyTerfilter(){
+var ft = val("fToko").trim().toLowerCase();
+var dari = val("fDari");
+var sampai = val("fSampai");
+var hasil = [];
+for(var i=hist.length-1;i>=0;i--){
+var h = hist[i];
+var id = h.idtoko || "";
+if(ft && h.toko.toLowerCase().indexOf(ft) == -1 && id.toLowerCase().indexOf(ft) == -1) continue;
+if(dari && h.tanggal < dari) continue;
+if(sampai && h.tanggal > sampai) continue;
+hasil.push(h);
+}
+return hasil;
+}
+function tampilHistory(){
+var hasil = historyTerfilter();
+var html = "";
+var total = 0;
+for(var i=0;i<hasil.length;i++){
+var h = hasil[i];
+total += Number(h.total);
+html += "<div class='item hist'><b>" + (h.idtoko ? h.idtoko + " - " : "") + h.toko + "</b><br>";
+if(h.teamleader){ html += "Team Leader: " + h.teamleader + "<br>"; }
+html += "Tanggal Claim: " + tgl(h.tanggal) + "<br>";
+html += "Periode: " + h.periode + "<br>";
+html += "Total: <b>" + rp(h.total) + "</b><br>";
+if(h.created_by){ html += "Diinput: " + h.created_by + "<br>"; }
+if(h.pdf){ html += "<a href='" + h.pdf + "' target='_blank'>Lihat PDF</a>"; }
+html += "</div>";
+}
+el("jHist").innerHTML = hasil.length;
+el("totalHist").innerHTML = rp(total);
+el("history").innerHTML = html || "Gak ada history yang cocok.";
+}
+function simpanExcelHistory(){
+var hasil = historyTerfilter();
+if(!hasil.length){ alert("Gak ada history yang terfilter bree"); return; }
+var data = [["Tanggal Claim","ID Toko","Nama Toko","Nama Team Leader","No Rekening","Nama Rekening","Periode","Nominal Transaksi","Nominal Bonus Keluar","Nominal User Baru","Total Claim","Diinput Oleh","Link PDF Claim"]];
+var total = 0;
+for(var i=0;i<hasil.length;i++){
+var h = hasil[i];
+total += Number(h.total);
+data.push([tgl(h.tanggal),h.idtoko || "",h.toko,h.teamleader || "",h.rekening,h.namarekening,h.periode,Number(h.transaksi),Number(h.bonus),Number(h.userbaru),Number(h.total),h.created_by || "",h.pdf]);
+}
+data.push(["","","","","","","","","","TOTAL",total,"",""]);
+var ws = XLSX.utils.aoa_to_sheet(data);
+var wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, ws, "History Claim");
+XLSX.writeFile(wb, "history-claim.xlsx");
+}
+function resetFilter(){
+el("fToko").value="";
+el("fDari").value="";
+el("fSampai").value="";
+el("saranFilter").style.display="none";
+tampilHistory();
+}
+function tambahToko(){
+if(!val("toko").trim()){ alert("Nama toko belum diisi"); return; }
+var d = new Date();
+var tanggal = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
+var data = {idtoko:val("idtoko").trim() || null, toko:val("toko").trim(), teamleader:val("teamleader").trim(), rekening:val("rekening"), namarekening:val("namarekening"), periode:periode(), transaksi:angka("transaksi"), bonus:angka("bonus"), userbaru:angka("userbaru"), total:hitung(), pdf:val("linkdrive").trim(), tanggal:tanggal, created_by:emailAktif};
+var tokoData = {idtoko:data.idtoko, nama:data.toko, teamleader:data.teamleader, rekening:data.rekening, namarekening:data.namarekening, updated_at:new Date().toISOString()};
+el("infoData").innerHTML = "Lagi simpen ke data bareng...";
+api("/rest/v1/toko?on_conflict=nama","POST",tokoData,"resolution=merge-duplicates,return=minimal").then(function(){
+return api("/rest/v1/claim_history","POST",data,"return=minimal");
+}).then(function(){
+daftar.push(data);
+tampilDaftar();
+var kosong = ["idtoko","toko","teamleader","rekening","namarekening","transaksi","bonus","userbaru","linkdrive"];
+for(var i=0;i<kosong.length;i++){ el(kosong[i]).value = ""; }
+el("infoToko").innerHTML = "";
+previewDrive();
+hitung();
+muatData();
+window.scrollTo(0,0);
+alert("Masuk daftar dan history bareng bree");
+}).catch(function(e){ alert("Gagal simpen: " + e.message); });
+}
+function simpanExcel(){
+if(!daftar.length){ alert("Tambah toko dulu"); return; }
+var data = [["ID Toko","Nama Toko","Nama Team Leader","No Rekening","Nama Rekening","Periode","Nominal Transaksi","Nominal Bonus Keluar","Nominal User Baru","Total Claim","Link PDF Claim"]];
+for(var i=0;i<daftar.length;i++){
+var d = daftar[i];
+data.push([d.idtoko || "",d.toko,d.teamleader || "",d.rekening,d.namarekening,d.periode,d.transaksi,d.bonus,d.userbaru,d.total,d.pdf]);
+}
+var ws = XLSX.utils.aoa_to_sheet(data);
+var wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, ws, "Claim");
+XLSX.writeFile(wb, "claim.xlsx");
+}
+function hapusSemua(){
+if(!confirm("Hapus daftar di HP ini? History bareng tetap aman.")) return;
+for(var i=0;i<ids.length;i++){ el(ids[i]).value=""; localStorage.removeItem("claim_"+ids[i]); }
+daftar = [];
+previewDrive();
+tampilDaftar();
+hitung();
+}
+function backupData(){
+var data = {daftar:daftar, master:master, history:hist};
+var blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
+var d = new Date();
+var tanggal = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
+a.href = url;
+a.download = "backup-claim-" + tanggal + ".json";
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+alert("Backup ke-download bree");
+}
+for(var j=0;j<ids.length;j++){
+el(ids[j]).value = localStorage.getItem("claim_"+ids[j]) || "";
+el(ids[j]).addEventListener("input", hitung);
+}
+el("toko").addEventListener("input", cekToko);
+el("idtoko").addEventListener("input", cekId);
+el("teamleader").addEventListener("input", cekLeader);
+if(!val("mulai") || !val("sampai")){
+var sekarang = new Date();
+var mulai = new Date();
+mulai.setDate(sekarang.getDate()-13);
+el("sampai").value = sekarang.toISOString().slice(0,10);
+el("mulai").value = mulai.toISOString().slice(0,10);
+}
+tampilDaftar();
+hitung();
+previewDrive();
+cekLogin();
+</script>
+</body>
+</html>
