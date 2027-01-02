@@ -15,9 +15,13 @@ input{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;border:1px so
 .total{background:#e8f5e9;padding:16px;border-radius:12px;margin-top:20px;text-align:center}
 .total b{font-size:26px;color:#1b7a2e}
 button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;background:#1b7a2e;color:#fff;font-size:16px;font-weight:bold}
+.tambah{background:#1565c0}
 .hapus{background:#eee;color:#333}
 #namaPdf,#teksPeriode{font-size:14px;color:#555;margin-top:8px;word-break:break-all}
 #isiPdf canvas{width:100%;border:1px solid #ccc;border-radius:8px;margin-top:10px}
+.item{border:1px solid #ddd;border-radius:12px;padding:12px;margin-top:10px;font-size:14px}
+.item b{font-size:16px}
+.item button{width:auto;padding:8px 12px;margin-top:8px;background:#d32f2f;font-size:14px}
 </style>
 </head>
 <body>
@@ -44,7 +48,11 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <input id="pdf" type="file" accept="application/pdf,.pdf">
 <div id="namaPdf"></div>
 <div id="isiPdf"></div>
-<div class="total">Total Claim<br><b id="total">Rp. 0</b></div>
+<div class="total">Total Claim Toko Ini<br><b id="total">Rp. 0</b></div>
+<button class="tambah" onclick="tambahToko()">+ Tambah Toko</button>
+<h3>Daftar Toko (<span id="jumlah">0</span>)</h3>
+<div id="daftar"></div>
+<div class="total">Total Semua Toko<br><b id="grandTotal">Rp. 0</b></div>
 <button onclick="simpanExcel()">Simpan Excel</button>
 <button class="hapus" onclick="hapus()">Hapus Semua</button>
 </div>
@@ -56,6 +64,7 @@ const val=id=>document.getElementById(id).value;
 const angka=id=>parseInt(val(id).replace(/\D/g,''))||0;
 const rp=n=>'Rp. '+n.toLocaleString('id-ID');
 let namaPdf='';
+let daftar=JSON.parse(localStorage.getItem('claim_daftar')||'[]');
 function formatTanggal(t){
 if(!t)return '';
 return new Date(t+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
@@ -69,6 +78,36 @@ document.getElementById('total').textContent=rp(total);
 document.getElementById('teksPeriode').textContent='Periode: '+teksPeriode();
 ids.forEach(id=>localStorage.setItem('claim_'+id,val(id)));
 return total;
+}
+function tampilDaftar(){
+document.getElementById('jumlah').textContent=daftar.length;
+document.getElementById('grandTotal').textContent=rp(daftar.reduce((a,d)=>a+d.total,0));
+document.getElementById('daftar').innerHTML=daftar.map((d,i)=>`
+<div class="item"><b>${i+1}. ${d.toko}</b><br>
+${d.periode}<br>Total: <b>${rp(d.total)}</b><br>
+<button onclick="hapusToko(${i})">Hapus</button></div>`).join('')||'<p>Belum ada toko. Isi form lalu klik + Tambah Toko.</p>';
+localStorage.setItem('claim_daftar',JSON.stringify(daftar));
+}
+function tambahToko(){
+if(!val('toko').trim()){alert('Nama toko belum diisi bree');return;}
+daftar.push({
+toko:val('toko'),rekening:val('rekening'),namarekening:val('namarekening'),
+periode:teksPeriode(),transaksi:angka('transaksi'),bonus:angka('bonus'),
+userbaru:angka('userbaru'),total:hitung(),pdf:namaPdf
+});
+tampilDaftar();
+['toko','transaksi','bonus','userbaru'].forEach(id=>document.getElementById(id).value='');
+document.getElementById('pdf').value='';
+document.getElementById('namaPdf').textContent='';
+document.getElementById('isiPdf').innerHTML='';
+namaPdf='';
+hitung();
+window.scrollTo({top:0,behavior:'smooth'});
+alert('Toko ditambah. Sekarang isi toko berikutnya bree.');
+}
+function hapusToko(i){
+daftar.splice(i,1);
+tampilDaftar();
 }
 ids.forEach(id=>{
 const el=document.getElementById(id);
@@ -117,27 +156,32 @@ document.getElementById('namaPdf').textContent='PDF gagal dibuka: '+err.message;
 }
 });
 function simpanExcel(){
-const total=hitung();
+if(!daftar.length){alert('Tambah toko dulu bree, klik + Tambah Toko');return;}
 const data=[
 ['Nama Toko','No Rekening','Nama Rekening','Periode','Nominal Transaksi','Nominal Bonus Keluar','Nominal User Baru','Total Claim','File PDF Claim'],
-[val('toko'),val('rekening'),val('namarekening'),teksPeriode(),angka('transaksi'),angka('bonus'),angka('userbaru'),total,namaPdf]
+...daftar.map(d=>[d.toko,d.rekening,d.namarekening,d.periode,d.transaksi,d.bonus,d.userbaru,d.total,d.pdf])
 ];
 const ws=XLSX.utils.aoa_to_sheet(data);
 ws['!cols']=[{wch:18},{wch:18},{wch:18},{wch:38},{wch:18},{wch:20},{wch:18},{wch:16},{wch:24}];
-['E2','F2','G2','H2'].forEach(sel=>{ws[sel].z='"Rp. "#,##0';});
+for(let r=2;r<=daftar.length+1;r++){
+['E','F','G','H'].forEach(c=>{ws[c+r].z='"Rp. "#,##0';});
+}
 const wb=XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb,ws,'Claim');
 XLSX.writeFile(wb,'claim.xlsx');
 }
 function hapus(){
-if(!confirm('Hapus semua data?'))return;
+if(!confirm('Hapus semua data dan daftar toko?'))return;
 ids.forEach(id=>{document.getElementById(id).value='';localStorage.removeItem('claim_'+id)});
+daftar=[];
 document.getElementById('pdf').value='';
 document.getElementById('namaPdf').textContent='';
 document.getElementById('isiPdf').innerHTML='';
 namaPdf='';
+tampilDaftar();
 hitung();
 }
+tampilDaftar();
 hitung();
 </script>
 </body>
