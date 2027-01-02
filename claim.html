@@ -23,14 +23,17 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 .item{border:1px solid #ddd;border-radius:12px;padding:12px;margin-top:10px;font-size:14px}
 .item b{font-size:16px}
 .item button{width:auto;padding:8px 12px;margin-top:8px;background:#d32f2f;font-size:14px}
+#saran{border:1px solid #1b7a2e;border-radius:10px;margin-top:6px;overflow:hidden;display:none}
+#saran div{padding:12px;background:#e8f5e9;border-bottom:1px solid #c8e6c9;font-size:16px}
+#saran div:active{background:#c8e6c9}
 </style>
 </head>
 <body>
 <div class="card">
 <h2>Dashboard Claim</h2>
 <label>Nama Toko</label>
-<input id="toko" list="listToko" autocomplete="off" placeholder="Ketik nama toko...">
-<datalist id="listToko"></datalist>
+<input id="toko" autocomplete="off" placeholder="Ketik nama toko...">
+<div id="saran"></div>
 <div id="infoToko"></div>
 <label>No Rekening</label>
 <input id="rekening" inputmode="numeric" placeholder="Masukkan no rekening">
@@ -70,20 +73,22 @@ let namaPdf='';
 let daftar=JSON.parse(localStorage.getItem('claim_daftar')||'[]');
 let master=JSON.parse(localStorage.getItem('claim_master')||'{}');
 daftar.forEach(d=>{master[d.toko]={rekening:d.rekening,namarekening:d.namarekening};});
-function updateListToko(){
-document.getElementById('listToko').innerHTML=Object.keys(master).map(t=>`<option value="${t}">`).join('');
 localStorage.setItem('claim_master',JSON.stringify(master));
-}
-function isiOtomatis(){
-const nama=Object.keys(master).find(t=>t.toLowerCase()===val('toko').trim().toLowerCase());
-if(nama){
+function pilihToko(nama){
+document.getElementById('toko').value=nama;
 document.getElementById('rekening').value=master[nama].rekening||'';
 document.getElementById('namarekening').value=master[nama].namarekening||'';
 document.getElementById('infoToko').textContent='✓ Toko ditemukan, rekening otomatis keisi';
+document.getElementById('saran').style.display='none';
 hitung();
-}else{
-document.getElementById('infoToko').textContent='';
 }
+function tampilSaran(){
+const ketik=val('toko').trim().toLowerCase();
+const cocok=Object.keys(master).filter(t=>t.toLowerCase().includes(ketik)&&t.toLowerCase()!==ketik);
+const kotak=document.getElementById('saran');
+if(!ketik||!cocok.length){kotak.style.display='none';return;}
+kotak.innerHTML=cocok.map(t=>`<div onclick="pilihToko('${t.replace(/'/g,"\\'")}')">${t}</div>`).join('');
+kotak.style.display='block';
 }
 function formatTanggal(t){
 if(!t)return '';
@@ -111,7 +116,7 @@ localStorage.setItem('claim_daftar',JSON.stringify(daftar));
 function tambahToko(){
 if(!val('toko').trim()){alert('Nama toko belum diisi bree');return;}
 master[val('toko').trim()]={rekening:val('rekening'),namarekening:val('namarekening')};
-updateListToko();
+localStorage.setItem('claim_master',JSON.stringify(master));
 daftar.push({
 toko:val('toko'),rekening:val('rekening'),namarekening:val('namarekening'),
 periode:teksPeriode(),transaksi:angka('transaksi'),bonus:angka('bonus'),
@@ -120,6 +125,7 @@ userbaru:angka('userbaru'),total:hitung(),pdf:namaPdf
 tampilDaftar();
 ['toko','rekening','namarekening','transaksi','bonus','userbaru'].forEach(id=>document.getElementById(id).value='');
 document.getElementById('infoToko').textContent='';
+document.getElementById('saran').style.display='none';
 document.getElementById('pdf').value='';
 document.getElementById('namaPdf').textContent='';
 document.getElementById('isiPdf').innerHTML='';
@@ -144,7 +150,12 @@ const n=parseInt(el.value.replace(/\D/g,''))||0;
 el.value=n?n.toLocaleString('id-ID'):'';
 }
 hitung();
-if(id==='toko')isiOtomatis();
+if(id==='toko'){
+document.getElementById('infoToko').textContent='';
+tampilSaran();
+const nama=Object.keys(master).find(t=>t.toLowerCase()===val('toko').trim().toLowerCase());
+if(nama)pilihToko(nama);
+}
 });
 });
 if(!val('sampai')||!val('mulai')){
@@ -206,7 +217,6 @@ namaPdf='';
 tampilDaftar();
 hitung();
 }
-updateListToko();
 tampilDaftar();
 hitung();
 </script>
