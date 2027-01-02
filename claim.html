@@ -17,7 +17,8 @@ input{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;border:1px so
 button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;background:#1b7a2e;color:#fff;font-size:16px;font-weight:bold}
 .tambah{background:#1565c0}
 .hapus{background:#eee;color:#333}
-#namaPdf,#teksPeriode{font-size:14px;color:#555;margin-top:8px;word-break:break-all}
+#namaPdf,#teksPeriode,#infoToko{font-size:14px;color:#555;margin-top:8px;word-break:break-all}
+#infoToko{color:#1b7a2e;font-weight:bold}
 #isiPdf canvas{width:100%;border:1px solid #ccc;border-radius:8px;margin-top:10px}
 .item{border:1px solid #ddd;border-radius:12px;padding:12px;margin-top:10px;font-size:14px}
 .item b{font-size:16px}
@@ -28,7 +29,9 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <div class="card">
 <h2>Dashboard Claim</h2>
 <label>Nama Toko</label>
-<input id="toko" placeholder="Contoh: Lmd Soho 17">
+<input id="toko" list="listToko" autocomplete="off" placeholder="Ketik nama toko...">
+<datalist id="listToko"></datalist>
+<div id="infoToko"></div>
 <label>No Rekening</label>
 <input id="rekening" inputmode="numeric" placeholder="Masukkan no rekening">
 <label>Nama Rekening</label>
@@ -65,6 +68,23 @@ const angka=id=>parseInt(val(id).replace(/\D/g,''))||0;
 const rp=n=>'Rp. '+n.toLocaleString('id-ID');
 let namaPdf='';
 let daftar=JSON.parse(localStorage.getItem('claim_daftar')||'[]');
+let master=JSON.parse(localStorage.getItem('claim_master')||'{}');
+daftar.forEach(d=>{master[d.toko]={rekening:d.rekening,namarekening:d.namarekening};});
+function updateListToko(){
+document.getElementById('listToko').innerHTML=Object.keys(master).map(t=>`<option value="${t}">`).join('');
+localStorage.setItem('claim_master',JSON.stringify(master));
+}
+function isiOtomatis(){
+const nama=Object.keys(master).find(t=>t.toLowerCase()===val('toko').trim().toLowerCase());
+if(nama){
+document.getElementById('rekening').value=master[nama].rekening||'';
+document.getElementById('namarekening').value=master[nama].namarekening||'';
+document.getElementById('infoToko').textContent='✓ Toko ditemukan, rekening otomatis keisi';
+hitung();
+}else{
+document.getElementById('infoToko').textContent='';
+}
+}
 function formatTanggal(t){
 if(!t)return '';
 return new Date(t+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
@@ -90,20 +110,23 @@ localStorage.setItem('claim_daftar',JSON.stringify(daftar));
 }
 function tambahToko(){
 if(!val('toko').trim()){alert('Nama toko belum diisi bree');return;}
+master[val('toko').trim()]={rekening:val('rekening'),namarekening:val('namarekening')};
+updateListToko();
 daftar.push({
 toko:val('toko'),rekening:val('rekening'),namarekening:val('namarekening'),
 periode:teksPeriode(),transaksi:angka('transaksi'),bonus:angka('bonus'),
 userbaru:angka('userbaru'),total:hitung(),pdf:namaPdf
 });
 tampilDaftar();
-['toko','transaksi','bonus','userbaru'].forEach(id=>document.getElementById(id).value='');
+['toko','rekening','namarekening','transaksi','bonus','userbaru'].forEach(id=>document.getElementById(id).value='');
+document.getElementById('infoToko').textContent='';
 document.getElementById('pdf').value='';
 document.getElementById('namaPdf').textContent='';
 document.getElementById('isiPdf').innerHTML='';
 namaPdf='';
 hitung();
 window.scrollTo({top:0,behavior:'smooth'});
-alert('Toko ditambah. Sekarang isi toko berikutnya bree.');
+alert('Toko ditambah dan kesimpen. Sekarang isi toko berikutnya bree.');
 }
 function hapusToko(i){
 daftar.splice(i,1);
@@ -121,6 +144,7 @@ const n=parseInt(el.value.replace(/\D/g,''))||0;
 el.value=n?n.toLocaleString('id-ID'):'';
 }
 hitung();
+if(id==='toko')isiOtomatis();
 });
 });
 if(!val('sampai')||!val('mulai')){
@@ -171,16 +195,18 @@ XLSX.utils.book_append_sheet(wb,ws,'Claim');
 XLSX.writeFile(wb,'claim.xlsx');
 }
 function hapus(){
-if(!confirm('Hapus semua data dan daftar toko?'))return;
+if(!confirm('Hapus semua data dan daftar toko? Database toko tetap kesimpen.'))return;
 ids.forEach(id=>{document.getElementById(id).value='';localStorage.removeItem('claim_'+id)});
 daftar=[];
 document.getElementById('pdf').value='';
 document.getElementById('namaPdf').textContent='';
 document.getElementById('isiPdf').innerHTML='';
+document.getElementById('infoToko').textContent='';
 namaPdf='';
 tampilDaftar();
 hitung();
 }
+updateListToko();
 tampilDaftar();
 hitung();
 </script>
