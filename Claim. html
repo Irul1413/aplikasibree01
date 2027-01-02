@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aplikasi Claim</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f2f4f7;margin:0;padding:16px}
+.card{max-width:480px;margin:auto;background:#fff;padding:20px;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.1)}
+h2{text-align:center;margin-top:0}
+label{font-weight:bold;display:block;margin-top:14px}
+input{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;border:1px solid #ccc;border-radius:10px;font-size:16px}
+.total{background:#e8f5e9;padding:16px;border-radius:12px;margin-top:20px;text-align:center}
+.total b{font-size:26px;color:#1b7a2e}
+button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;background:#1677ff;color:#fff;font-size:16px;font-weight:bold}
+.hapus{background:#eee;color:#333}
+@media print{button{display:none}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>Dashboard Claim</h2>
+
+<label>Nama Toko</label>
+<input id="toko" placeholder="Contoh: Lmd Soho 17">
+
+<label>No Rekening</label>
+<input id="rekening" inputmode="numeric" placeholder="Masukkan no rekening">
+
+<label>Periode</label>
+<input id="periode" placeholder="Contoh: 19 Desember 2026 sd 01 Januari 2027">
+
+<label>Nominal Transaksi</label>
+<input id="transaksi" inputmode="numeric" placeholder="0">
+
+<label>Nominal Bonus Keluar</label>
+<input id="bonus" inputmode="numeric" placeholder="0">
+
+<label>Nominal User Baru</label>
+<input id="userbaru" inputmode="numeric" placeholder="0">
+
+<div class="total">
+Total Claim<br>
+<b id="total">Rp. 0</b>
+</div>
+
+<button onclick="window.print()">Cetak / Simpan PDF</button>
+<button class="hapus" onclick="hapus()">Hapus Semua</button>
+</div>
+
+<script>
+const ids=['toko','rekening','periode','transaksi','bonus','userbaru'];
+const angka=id=>parseInt(document.getElementById(id).value.replace(/\D/g,''))||0;
+const rp=n=>'Rp. '+n.toLocaleString('id-ID');
+
+function hitung(){
+  const total=angka('transaksi')+angka('bonus')+angka('userbaru');
+  document.getElementById('total').textContent=rp(total);
+  ids.forEach(id=>localStorage.setItem('claim_'+id,document.getElementById(id).value));
+}
+ids.forEach(id=>{
+  document.getElementById(id).value=localStorage.getItem('claim_'+id)||'';
+  document.getElementById(id).addEventListener('input',hitung);
+});
+function hapus(){
+  if(!confirm('Hapus semua data?'))return;
+  ids.forEach(id=>{document.getElementById(id).value='';localStorage.removeItem('claim_'+id)});
+  hitung();
+}
+hitung();
+</script>
+</body>
+</html>
