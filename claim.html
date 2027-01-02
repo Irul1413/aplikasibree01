@@ -119,21 +119,12 @@ document.getElementById('namaPdf').textContent='PDF gagal dibuka: '+err.message;
 function simpanExcel(){
 const total=hitung();
 const data=[
-['Dashboard Claim',''],
-['Nama Toko',val('toko')],
-['No Rekening',val('rekening')],
-['Nama Rekening',val('namarekening')],
-['Periode',teksPeriode()],
-['Nominal Transaksi',angka('transaksi')],
-['Nominal Bonus Keluar',angka('bonus')],
-['Nominal User Baru',angka('userbaru')],
-['Total Claim',total],
-['File PDF Claim',namaPdf]
+['Nama Toko','No Rekening','Nama Rekening','Periode','Nominal Transaksi','Nominal Bonus Keluar','Nominal User Baru','Total Claim','File PDF Claim'],
+[val('toko'),val('rekening'),val('namarekening'),teksPeriode(),angka('transaksi'),angka('bonus'),angka('userbaru'),total,namaPdf]
 ];
 const ws=XLSX.utils.aoa_to_sheet(data);
-ws['!cols']=[{wch:24},{wch:42}];
-ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:1}}];
-['B6','B7','B8','B9'].forEach(sel=>{ws[sel].z='"Rp. "#,##0';});
+ws['!cols']=[{wch:18},{wch:18},{wch:18},{wch:38},{wch:18},{wch:20},{wch:18},{wch:16},{wch:24}];
+['E2','F2','G2','H2'].forEach(sel=>{ws[sel].z='"Rp. "#,##0';});
 const wb=XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb,ws,'Claim');
 XLSX.writeFile(wb,'claim.xlsx');
