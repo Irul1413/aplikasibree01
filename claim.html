@@ -16,6 +16,8 @@ input{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;border:1px so
 button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;background:#1b7a2e;color:#fff;font-size:16px;font-weight:bold}
 .tambah{background:#1565c0}
 .hapus{background:#eee;color:#333}
+.backup{background:#6a1b9a}
+.restore{background:#ef6c00}
 .kecil{font-size:14px;color:#555;margin-top:8px}
 #infoToko{color:#1b7a2e;font-weight:bold}
 #preview{width:100%;height:480px;border:1px solid #ccc;margin-top:10px;display:none}
@@ -24,6 +26,7 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 .hist{border-left:5px solid #1565c0;background:#f5f9ff}
 .saran{border:1px solid #1b7a2e;border-radius:10px;margin-top:6px;display:none;overflow:hidden}
 .saran div{padding:12px;background:#e8f5e9;border-bottom:1px solid #c8e6c9}
+#fileRestore{display:none}
 </style>
 </head>
 <body>
@@ -36,6 +39,9 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <input id="toko" autocomplete="off" placeholder="Ketik nama toko">
 <div id="saran" class="saran"></div>
 <div id="infoToko" class="kecil"></div>
+<label>Nama Team Leader</label>
+<input id="teamleader" autocomplete="off" placeholder="Ketik nama team leader">
+<div id="saranLeader" class="saran"></div>
 <label>No Rekening</label>
 <input id="rekening" inputmode="numeric">
 <label>Nama Rekening</label>
@@ -76,9 +82,15 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <button onclick="simpanExcelHistory()">Simpan Excel History</button>
 <div id="history"></div>
 <button class="hapus" onclick="hapusHistory()">Hapus Semua History</button>
+<hr>
+<h3>Backup Data</h3>
+<div class="kecil">Backup dulu sebelum ganti HP atau hapus data browser bree. File backup-nya simpen di Google Drive / WhatsApp biar aman.</div>
+<button class="backup" onclick="backupData()">Backup Data</button>
+<button class="restore" onclick="document.getElementById('fileRestore').click()">Restore Data</button>
+<input id="fileRestore" type="file" accept=".json,application/json" onchange="restoreData(this)">
 </div>
 <script>
-var ids = ["idtoko","toko","rekening","namarekening","mulai","sampai","transaksi","bonus","userbaru","linkdrive"];
+var ids = ["idtoko","toko","teamleader","rekening","namarekening","mulai","sampai","transaksi","bonus","userbaru","linkdrive"];
 var daftar = JSON.parse(localStorage.getItem("claim_daftar") || "[]");
 var master = JSON.parse(localStorage.getItem("claim_master") || "{}");
 var hist = JSON.parse(localStorage.getItem("claim_history") || "[]");
@@ -127,9 +139,10 @@ return id ? id + " - " + nama : nama;
 function pilihToko(nama){
 el("toko").value = nama;
 el("idtoko").value = master[nama].idtoko || "";
+el("teamleader").value = master[nama].teamleader || "";
 el("rekening").value = master[nama].rekening || "";
 el("namarekening").value = master[nama].namarekening || "";
-el("infoToko").innerHTML = "ID, nama toko dan rekening otomatis keisi";
+el("infoToko").innerHTML = "ID, team leader dan rekening otomatis keisi";
 el("saran").style.display = "none";
 el("saranId").style.display = "none";
 hitung();
@@ -170,6 +183,33 @@ el("saranId").innerHTML = html;
 el("saranId").style.display = (ketik && html) ? "block" : "none";
 hitung();
 }
+function pilihLeader(elm){
+el("teamleader").value = elm.innerHTML;
+el("saranLeader").style.display = "none";
+hitung();
+}
+function cekLeader(){
+var ketik = val("teamleader").trim().toLowerCase();
+var html = "";
+var ada = false;
+var sudah = {};
+var semua = [];
+for(var nama in master){ if(master[nama].teamleader) semua.push(master[nama].teamleader); }
+for(var i=0;i<daftar.length;i++){ if(daftar[i].teamleader) semua.push(daftar[i].teamleader); }
+for(var j=0;j<hist.length;j++){ if(hist[j].teamleader) semua.push(hist[j].teamleader); }
+for(var k=0;k<semua.length;k++){
+var leader = semua[k];
+if(sudah[leader.toLowerCase()]) continue;
+sudah[leader.toLowerCase()] = true;
+if(leader.toLowerCase().indexOf(ketik) > -1 && leader.toLowerCase() != ketik){
+html += "<div onclick=\"pilihLeader(this)\">" + leader + "</div>";
+ada = true;
+}
+}
+el("saranLeader").innerHTML = html;
+el("saranLeader").style.display = (ketik && ada) ? "block" : "none";
+hitung();
+}
 function pilihFilterDariSaran(elm){
 el("fToko").value = elm.getAttribute("data-toko");
 el("saranFilter").style.display = "none";
@@ -206,6 +246,7 @@ var html = "";
 for(var i=0;i<daftar.length;i++){
 total += daftar[i].total;
 html += "<div class='item'><b>" + (i+1) + ". " + (daftar[i].idtoko ? daftar[i].idtoko + " - " : "") + daftar[i].toko + "</b><br>";
+if(daftar[i].teamleader){ html += "Team Leader: " + daftar[i].teamleader + "<br>"; }
 html += daftar[i].periode + "<br>Total: <b>" + rp(daftar[i].total) + "</b><br>";
 if(daftar[i].pdf){ html += "<a href='" + daftar[i].pdf + "' target='_blank'>Lihat PDF</a><br>"; }
 html += "<button onclick='hapusToko(" + i + ")'>Hapus</button></div>";
@@ -239,6 +280,7 @@ for(var i=0;i<hasil.length;i++){
 var h = hasil[i];
 total += h.total;
 html += "<div class='item hist'><b>" + (h.idtoko ? h.idtoko + " - " : "") + h.toko + "</b><br>";
+if(h.teamleader){ html += "Team Leader: " + h.teamleader + "<br>"; }
 html += "Tanggal Claim: " + tgl(h.tanggal) + "<br>";
 html += "Periode: " + h.periode + "<br>";
 html += "Total: <b>" + rp(h.total) + "</b><br>";
@@ -253,14 +295,14 @@ localStorage.setItem("claim_history", JSON.stringify(hist));
 function simpanExcelHistory(){
 var hasil = historyTerfilter();
 if(!hasil.length){ alert("Gak ada history yang terfilter bree"); return; }
-var data = [["Tanggal Claim","ID Toko","Nama Toko","No Rekening","Nama Rekening","Periode","Nominal Transaksi","Nominal Bonus Keluar","Nominal User Baru","Total Claim","Link PDF Claim"]];
+var data = [["Tanggal Claim","ID Toko","Nama Toko","Nama Team Leader","No Rekening","Nama Rekening","Periode","Nominal Transaksi","Nominal Bonus Keluar","Nominal User Baru","Total Claim","Link PDF Claim"]];
 var total = 0;
 for(var i=0;i<hasil.length;i++){
 var h = hasil[i];
 total += h.total;
-data.push([tgl(h.tanggal),h.idtoko || "",h.toko,h.rekening,h.namarekening,h.periode,h.transaksi,h.bonus,h.userbaru,h.total,h.pdf]);
+data.push([tgl(h.tanggal),h.idtoko || "",h.toko,h.teamleader || "",h.rekening,h.namarekening,h.periode,h.transaksi,h.bonus,h.userbaru,h.total,h.pdf]);
 }
-data.push(["","","","","","","","","TOTAL",total,""]);
+data.push(["","","","","","","","","","TOTAL",total,""]);
 var ws = XLSX.utils.aoa_to_sheet(data);
 var wb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb, ws, "History Claim");
@@ -276,16 +318,16 @@ tampilHistory();
 function hapusHistory(){ if(confirm("Hapus semua history?")){ hist=[]; tampilHistory(); } }
 function tambahToko(){
 if(!val("toko").trim()){ alert("Nama toko belum diisi"); return; }
-master[val("toko").trim()] = {idtoko:val("idtoko").trim(), rekening:val("rekening"), namarekening:val("namarekening")};
+master[val("toko").trim()] = {idtoko:val("idtoko").trim(), teamleader:val("teamleader").trim(), rekening:val("rekening"), namarekening:val("namarekening")};
 localStorage.setItem("claim_master", JSON.stringify(master));
 var d = new Date();
 var tanggal = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
-var data = {idtoko:val("idtoko").trim(), toko:val("toko"), rekening:val("rekening"), namarekening:val("namarekening"), periode:periode(), transaksi:angka("transaksi"), bonus:angka("bonus"), userbaru:angka("userbaru"), total:hitung(), pdf:val("linkdrive").trim(), tanggal:tanggal};
+var data = {idtoko:val("idtoko").trim(), toko:val("toko"), teamleader:val("teamleader").trim(), rekening:val("rekening"), namarekening:val("namarekening"), periode:periode(), transaksi:angka("transaksi"), bonus:angka("bonus"), userbaru:angka("userbaru"), total:hitung(), pdf:val("linkdrive").trim(), tanggal:tanggal};
 daftar.push(data);
 hist.push(data);
 tampilDaftar();
 tampilHistory();
-var kosong = ["idtoko","toko","rekening","namarekening","transaksi","bonus","userbaru","linkdrive"];
+var kosong = ["idtoko","toko","teamleader","rekening","namarekening","transaksi","bonus","userbaru","linkdrive"];
 for(var i=0;i<kosong.length;i++){ el(kosong[i]).value = ""; }
 el("infoToko").innerHTML = "";
 previewDrive();
@@ -295,10 +337,10 @@ alert("Masuk daftar dan history bree");
 }
 function simpanExcel(){
 if(!daftar.length){ alert("Tambah toko dulu"); return; }
-var data = [["ID Toko","Nama Toko","No Rekening","Nama Rekening","Periode","Nominal Transaksi","Nominal Bonus Keluar","Nominal User Baru","Total Claim","Link PDF Claim"]];
+var data = [["ID Toko","Nama Toko","Nama Team Leader","No Rekening","Nama Rekening","Periode","Nominal Transaksi","Nominal Bonus Keluar","Nominal User Baru","Total Claim","Link PDF Claim"]];
 for(var i=0;i<daftar.length;i++){
 var d = daftar[i];
-data.push([d.idtoko || "",d.toko,d.rekening,d.namarekening,d.periode,d.transaksi,d.bonus,d.userbaru,d.total,d.pdf]);
+data.push([d.idtoko || "",d.toko,d.teamleader || "",d.rekening,d.namarekening,d.periode,d.transaksi,d.bonus,d.userbaru,d.total,d.pdf]);
 }
 var ws = XLSX.utils.aoa_to_sheet(data);
 var wb = XLSX.utils.book_new();
@@ -313,9 +355,59 @@ previewDrive();
 tampilDaftar();
 hitung();
 }
+function backupData(){
+simpanForm();
+var data = {daftar:daftar, master:master, history:hist, form:{}};
+for(var i=0;i<ids.length;i++){ data.form[ids[i]] = val(ids[i]); }
+var blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
+var d = new Date();
+var tanggal = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
+a.href = url;
+a.download = "backup-claim-" + tanggal + ".json";
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+alert("Backup ke-download bree, simpen file-nya yang aman ya");
+}
+function restoreData(input){
+if(!input.files.length) return;
+if(!confirm("Restore bakal nimpa data yang sekarang. Lanjut bree?")){ input.value=""; return; }
+var reader = new FileReader();
+reader.onload = function(){
+try{
+var data = JSON.parse(reader.result);
+if(!data.master || !data.history){ alert("File backup-nya gak bener bree"); return; }
+daftar = data.daftar || [];
+master = data.master || {};
+hist = data.history || [];
+localStorage.setItem("claim_daftar", JSON.stringify(daftar));
+localStorage.setItem("claim_master", JSON.stringify(master));
+localStorage.setItem("claim_history", JSON.stringify(hist));
+if(data.form){
+for(var i=0;i<ids.length;i++){
+el(ids[i]).value = data.form[ids[i]] || "";
+localStorage.setItem("claim_"+ids[i], el(ids[i]).value);
+}
+}
+resetFilter();
+tampilDaftar();
+tampilHistory();
+hitung();
+previewDrive();
+alert("Restore berhasil bree, data udah balik semua");
+}catch(e){
+alert("File backup-nya rusak / bukan file backup claim bree");
+}
+input.value = "";
+};
+reader.readAsText(input.files[0]);
+}
 for(var i=0;i<daftar.length;i++){
 if(!master[daftar[i].toko] || daftar[i].idtoko){
-master[daftar[i].toko] = {idtoko:daftar[i].idtoko || "", rekening:daftar[i].rekening, namarekening:daftar[i].namarekening};
+master[daftar[i].toko] = {idtoko:daftar[i].idtoko || "", teamleader:daftar[i].teamleader || "", rekening:daftar[i].rekening, namarekening:daftar[i].namarekening};
 }
 }
 for(var j=0;j<ids.length;j++){
@@ -324,6 +416,7 @@ el(ids[j]).addEventListener("input", hitung);
 }
 el("toko").addEventListener("input", cekToko);
 el("idtoko").addEventListener("input", cekId);
+el("teamleader").addEventListener("input", cekLeader);
 if(!val("mulai") || !val("sampai")){
 var sekarang = new Date();
 var mulai = new Date();
