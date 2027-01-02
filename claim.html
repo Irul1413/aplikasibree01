@@ -14,7 +14,7 @@ input{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;border:1px so
 .total b{font-size:26px;color:#1b7a2e}
 button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;background:#1b7a2e;color:#fff;font-size:16px;font-weight:bold}
 .hapus{background:#eee;color:#333}
-#preview{width:100%;height:420px;border:1px solid #ccc;border-radius:12px;margin-top:12px;display:none}
+#bukaPdf{display:none;text-align:center;text-decoration:none;padding:14px;margin-top:12px;border-radius:12px;background:#1565c0;color:#fff;font-size:16px;font-weight:bold}
 #namaPdf,#teksPeriode{font-size:14px;color:#555;margin-top:8px;word-break:break-all}
 </style>
 </head>
@@ -41,7 +41,7 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <label>Upload File PDF Claim</label>
 <input id="pdf" type="file" accept="application/pdf,.pdf">
 <div id="namaPdf"></div>
-<iframe id="preview"></iframe>
+<a id="bukaPdf" target="_blank">Buka PDF</a>
 <div class="total">Total Claim<br><b id="total">Rp. 0</b></div>
 <button onclick="simpanExcel()">Simpan Excel</button>
 <button class="hapus" onclick="hapus()">Hapus Semua</button>
@@ -94,9 +94,9 @@ const file=e.target.files[0];
 if(!file)return;
 namaPdf=file.name;
 document.getElementById('namaPdf').textContent='PDF: '+namaPdf;
-const frame=document.getElementById('preview');
-frame.src=URL.createObjectURL(file);
-frame.style.display='block';
+const tombol=document.getElementById('bukaPdf');
+tombol.href=URL.createObjectURL(file);
+tombol.style.display='block';
 });
 function simpanExcel(){
 const total=hitung();
@@ -121,7 +121,7 @@ if(!confirm('Hapus semua data?'))return;
 ids.forEach(id=>{document.getElementById(id).value='';localStorage.removeItem('claim_'+id)});
 document.getElementById('pdf').value='';
 document.getElementById('namaPdf').textContent='';
-document.getElementById('preview').style.display='none';
+document.getElementById('bukaPdf').style.display='none';
 namaPdf='';
 hitung();
 }
