@@ -21,92 +21,79 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <body>
 <div class="card">
 <h2>Dashboard Claim</h2>
-
 <label>Nama Toko</label>
 <input id="toko" placeholder="Contoh: Lmd Soho 17">
-
 <label>No Rekening</label>
 <input id="rekening" inputmode="numeric" placeholder="Masukkan no rekening">
-
+<label>Nama Rekening</label>
+<input id="namarekening" placeholder="Masukkan nama pemilik rekening">
 <label>Periode</label>
 <input id="periode" placeholder="Contoh: 19 Desember 2026 sd 01 Januari 2027">
-
 <label>Nominal Transaksi</label>
 <input id="transaksi" inputmode="numeric" placeholder="0">
-
 <label>Nominal Bonus Keluar</label>
 <input id="bonus" inputmode="numeric" placeholder="0">
-
 <label>Nominal User Baru</label>
 <input id="userbaru" inputmode="numeric" placeholder="0">
-
 <label>Upload File PDF Claim</label>
 <input id="pdf" type="file" accept="application/pdf,.pdf">
 <div id="namaPdf"></div>
 <iframe id="preview"></iframe>
-
 <div class="total">Total Claim<br><b id="total">Rp. 0</b></div>
-
 <button onclick="simpanExcel()">Simpan Excel</button>
 <button class="hapus" onclick="hapus()">Hapus Semua</button>
 </div>
-
 <script>
-const ids=['toko','rekening','periode','transaksi','bonus','userbaru'];
+const ids=['toko','rekening','namarekening','periode','transaksi','bonus','userbaru'];
 const val=id=>document.getElementById(id).value;
 const angka=id=>parseInt(val(id).replace(/\D/g,''))||0;
 const rp=n=>'Rp. '+n.toLocaleString('id-ID');
 let namaPdf='';
-
 function hitung(){
-  const total=angka('transaksi')+angka('bonus')+angka('userbaru');
-  document.getElementById('total').textContent=rp(total);
-  ids.forEach(id=>localStorage.setItem('claim_'+id,val(id)));
-  return total;
+const total=angka('transaksi')+angka('bonus')+angka('userbaru');
+document.getElementById('total').textContent=rp(total);
+ids.forEach(id=>localStorage.setItem('claim_'+id,val(id)));
+return total;
 }
 ids.forEach(id=>{
-  document.getElementById(id).value=localStorage.getItem('claim_'+id)||'';
-  document.getElementById(id).addEventListener('input',hitung);
+document.getElementById(id).value=localStorage.getItem('claim_'+id)||'';
+document.getElementById(id).addEventListener('input',hitung);
 });
-
 document.getElementById('pdf').addEventListener('change',e=>{
-  const file=e.target.files[0];
-  if(!file)return;
-  namaPdf=file.name;
-  document.getElementById('namaPdf').textContent='PDF: '+namaPdf;
-  const frame=document.getElementById('preview');
-  frame.src=URL.createObjectURL(file);
-  frame.style.display='block';
+const file=e.target.files[0];
+if(!file)return;
+namaPdf=file.name;
+document.getElementById('namaPdf').textContent='PDF: '+namaPdf;
+const frame=document.getElementById('preview');
+frame.src=URL.createObjectURL(file);
+frame.style.display='block';
 });
-
 function simpanExcel(){
-  const total=hitung();
-  const isi=`<html><head><meta charset="UTF-8"></head><body>
-  <h2>Dashboard Claim</h2>
-  <table border="1">
-  <tr><td>Nama Toko</td><td>${val('toko')}</td></tr>
-  <tr><td>No Rekening</td><td>${val('rekening')}</td></tr>
-  <tr><td>Periode</td><td>${val('periode')}</td></tr>
-  <tr><td>Nominal Transaksi</td><td>${angka('transaksi')}</td></tr>
-  <tr><td>Nominal Bonus Keluar</td><td>${angka('bonus')}</td></tr>
-  <tr><td>Nominal User Baru</td><td>${angka('userbaru')}</td></tr>
-  <tr><td><b>Total Claim</b></td><td><b>${total}</b></td></tr>
-  <tr><td>File PDF Claim</td><td>${namaPdf}</td></tr>
-  </table></body></html>`;
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([isi],{type:'application/vnd.ms-excel'}));
-  a.download='claim.xls';
-  a.click();
+const total=hitung();
+const isi=`<html><head><meta charset="UTF-8"></head><body><h2>Dashboard Claim</h2><table border="1">
+<tr><td>Nama Toko</td><td>${val('toko')}</td></tr>
+<tr><td>No Rekening</td><td>${val('rekening')}</td></tr>
+<tr><td>Nama Rekening</td><td>${val('namarekening')}</td></tr>
+<tr><td>Periode</td><td>${val('periode')}</td></tr>
+<tr><td>Nominal Transaksi</td><td>${angka('transaksi')}</td></tr>
+<tr><td>Nominal Bonus Keluar</td><td>${angka('bonus')}</td></tr>
+<tr><td>Nominal User Baru</td><td>${angka('userbaru')}</td></tr>
+<tr><td><b>Total Claim</b></td><td><b>${total}</b></td></tr>
+<tr><td>File PDF Claim</td><td>${namaPdf}</td></tr>
+</table></body></html>`;
+const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([isi],{type:'application/vnd.ms-excel'}));
+a.download='claim.xls';
+a.click();
 }
-
 function hapus(){
-  if(!confirm('Hapus semua data?'))return;
-  ids.forEach(id=>{document.getElementById(id).value='';localStorage.removeItem('claim_'+id)});
-  document.getElementById('pdf').value='';
-  document.getElementById('namaPdf').textContent='';
-  document.getElementById('preview').style.display='none';
-  namaPdf='';
-  hitung();
+if(!confirm('Hapus semua data?'))return;
+ids.forEach(id=>{document.getElementById(id).value='';localStorage.removeItem('claim_'+id)});
+document.getElementById('pdf').value='';
+document.getElementById('namaPdf').textContent='';
+document.getElementById('preview').style.display='none';
+namaPdf='';
+hitung();
 }
 hitung();
 </script>
