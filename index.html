@@ -1,37 +1,43 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{font-family:Arial;background:#111;color:#fff;padding:15px;margin:0}
-input,button{width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;font-size:16px;box-sizing:border-box}
-button{background:#25D366;color:#fff;font-weight:bold}.biru{background:#2196F3}.merah{background:#f44336}
-.menu{display:flex;gap:6px}.menu button{flex:1}.kartu{background:#222;padding:12px;border-radius:10px;margin:8px 0}
-.kecil{width:auto;padding:8px 14px}#sisa{font-size:20px;color:#ffeb3b;font-weight:bold;text-align:center}
-video{width:100%;border-radius:10px;display:none}</style></head><body>
+<style>body{font-family:Arial;background:#eef2f7;color:#111;padding:15px;margin:0}
+.kartu{background:#fff;padding:16px;border-radius:14px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+input,button{width:100%;padding:13px;margin:5px 0;border:1px solid #ccc;border-radius:10px;font-size:16px;box-sizing:border-box}
+button{background:#2563eb;color:#fff;font-weight:bold;border:0}.hijau{background:#25D366}.merah{background:#f44336}
+.menu{display:flex;gap:6px}.menu button{flex:1}.kecil{width:auto;padding:8px 14px}
+label{font-size:14px;color:#444}#sisa{font-size:20px;font-weight:bold;text-align:center;color:#2563eb}
+video{width:100%;border-radius:10px;display:none}h1{text-align:center}</style></head><body>
 
-<div id="login"><h1>🔐 LOGIN BREE</h1>
+<div id="login" class="kartu"><h1>🔐 LOGIN BREE</h1>
 <input id="user" placeholder="Username"><input id="pass" type="password" placeholder="Password">
 <button onclick="masuk()">Masuk</button></div>
 
 <div id="app" style="display:none"><h1>📋 REPORT SELES</h1>
-<div class="menu"><button class="biru" onclick="menu('Home')">🏠 Home</button>
-<button class="biru" onclick="menu('Stok')">📦 Stok</button>
-<button class="biru" onclick="menu('Absen')">🕐 Absen</button></div>
+<div class="menu"><button onclick="menu('Home')">🏠 Home</button>
+<button onclick="menu('Stok')">📦 Stok</button>
+<button onclick="menu('Absen')">🕐 Absen</button></div>
 
-<div id="Home"><h2>🏠 Rumah Bree</h2><div class="kartu" id="ring"></div>
-<button onclick="kirimWA()">📲 Kirim Report ke WhatsApp</button>
-<button class="biru" onclick="excel()">📥 Download Excel</button></div>
+<div id="Home"><div class="kartu" id="ring"></div>
+<button class="hijau" onclick="kirimWA()">📲 Kirim Report ke WhatsApp</button>
+<button onclick="excel()">📥 Download Excel</button></div>
 
-<div id="Stok" style="display:none"><h2>📦 Stok</h2>
-<button class="biru" onclick="scan()">📷 Scan Barcode</button><video id="cam"></video>
-<input id="nama" placeholder="Nama Barang" oninput="cari()">
+<div id="Stok" style="display:none"><div class="kartu"><h2>📦 Input Stok</h2>
+<button onclick="scan()">📷 Scan Barcode</button><video id="cam"></video>
+<label>Barcode</label><input id="barcode" placeholder="Barcode" oninput="cariBarcode()">
+<label>Nama Barang</label><input id="nama" placeholder="Nama Barang" oninput="cariNama()">
+<label>Tanggal Transaksi</label><input id="tgl" type="date">
+<label>Jam Transaksi</label><input id="jamT" type="time">
 <label>Stok Awal (otomatis, bisa diubah)</label>
 <input id="awal" type="number" value="0" oninput="hitung()">
 <label>Stok Masuk</label><input id="masukStok" type="number" value="0" oninput="hitung()">
 <label>Terjual</label><input id="terjual" type="number" value="0" oninput="hitung()">
 <label>Harga</label><input id="harga" type="number" placeholder="Harga">
 <p id="sisa">Sisa Stok: 0</p>
-<button onclick="simpan()">💾 Simpan</button><div id="daftar"></div></div>
+<button class="hijau" onclick="simpan()">💾 Simpan</button></div>
+<div id="daftar"></div></div>
 
-<div id="Absen" style="display:none"><h2>🕐 Absen</h2><p id="jam"></p>
-<button onclick="absen()">📍 Absen Sekarang (GPS)</button><div id="daftarAbsen"></div></div>
+<div id="Absen" style="display:none"><div class="kartu"><h2>🕐 Absen</h2><p id="jam"></p>
+<button class="hijau" onclick="absen()">📍 Absen Sekarang (GPS)</button></div>
+<div id="daftarAbsen"></div></div>
 </div>
 
 <script>
@@ -39,51 +45,59 @@ let $=i=>document.getElementById(i),rp=n=>'Rp'+n.toLocaleString('id-ID');
 let data=[],absenData=[];
 try{data=JSON.parse(localStorage.dataBree||'[]')}catch(e){}
 try{absenData=JSON.parse(localStorage.absenBree||'[]')}catch(e){}
+$('tgl').value=new Date().toISOString().slice(0,10);
+$('jamT').value=new Date().toTimeString().slice(0,5);
 function masuk(){if($('user').value=='bree'&&$('pass').value=='bree123'){
 sessionStorage.login=1;$('login').style.display='none';$('app').style.display='block';tampil()}
 else alert('❌ Username / password salah bree')}
 if(sessionStorage.login){$('login').style.display='none';$('app').style.display='block'}
 function menu(m){['Home','Stok','Absen'].forEach(x=>$(x).style.display=x==m?'block':'none')}
-function terakhir(n){let h=data.filter(x=>x.nama.toLowerCase()==n.toLowerCase());return h[h.length-1]}
-function cari(){let t=terakhir($('nama').value.trim());
-if(t){$('awal').value=t.sisa;$('harga').value=t.harga}hitung()}
+function isiDari(t){if(!t)return;$('barcode').value=t.barcode||'';$('nama').value=t.nama;
+$('awal').value=t.sisa;$('harga').value=t.harga;hitung()}
+function cariBarcode(){let b=$('barcode').value.trim();if(!b)return;
+let h=data.filter(x=>x.barcode==b);isiDari(h[h.length-1])}
+function cariNama(){let n=$('nama').value.trim().toLowerCase();if(!n)return;
+let h=data.filter(x=>x.nama.toLowerCase()==n);let t=h[h.length-1];
+if(t){$('barcode').value=t.barcode||'';$('awal').value=t.sisa;$('harga').value=t.harga;hitung()}}
 function totalStok(){return(+$('awal').value||0)+(+$('masukStok').value||0)}
 function hitung(){let s=totalStok()-(+$('terjual').value||0);
-$('sisa').innerText='Sisa Stok: '+s;$('sisa').style.color=s<0?'#f44336':'#ffeb3b';return s}
+$('sisa').innerText='Sisa Stok: '+s;$('sisa').style.color=s<0?'#f44336':'#2563eb';return s}
 function simpan(){let n=$('nama').value.trim(),j=+$('terjual').value||0;
 if(!n)return alert('Isi nama barang dulu bree');
 if(j>totalStok())return alert('❌ STOK KURANG BREE!\nTotal stok cuma '+totalStok()+', terjual '+j+'\nTambah Stok Masuk dulu ya');
-data.push({nama:n,awal:+$('awal').value||0,masuk:+$('masukStok').value||0,terjual:j,harga:+$('harga').value||0,sisa:hitung(),tgl:new Date().toLocaleDateString('id-ID')});
-localStorage.dataBree=JSON.stringify(data);tampil();alert('✅ Tersimpan! Sisa '+hitung());
-$('masukStok').value=0;$('terjual').value=0;cari()}
+data.push({barcode:$('barcode').value.trim(),nama:n,tgl:$('tgl').value,jam:$('jamT').value,
+awal:+$('awal').value||0,masuk:+$('masukStok').value||0,terjual:j,harga:+$('harga').value||0,sisa:hitung()});
+localStorage.dataBree=JSON.stringify(data);tampil();
+alert('✅ Tersimpan bree! Sisa '+hitung()+'\nBarcode ini udah terdaftar, scan lagi nanti otomatis keisi.');
+$('masukStok').value=0;$('terjual').value=0;$('awal').value=hitung();hitung()}
 function hapus(i){if(confirm('Hapus data ini?')){data.splice(i,1);localStorage.dataBree=JSON.stringify(data);tampil()}}
 function tampil(){let h='',omzet=0,terjual=0;
 data.slice().reverse().forEach((x,r)=>{let i=data.length-1-r;omzet+=x.terjual*x.harga;terjual+=x.terjual;
-h+='<div class="kartu"><b>'+x.nama+'</b> <small>'+x.tgl+'</small><br>Awal '+x.awal+' + Masuk '+x.masuk+' - Terjual '+x.terjual+' = <b>Sisa '+x.sisa+'</b><br>Omzet '+rp(x.terjual*x.harga)+'<br><button class="merah kecil" onclick="hapus('+i+')">🗑 Hapus</button></div>'});
+h+='<div class="kartu"><b>'+x.nama+'</b><br><small>'+(x.barcode||'-')+' | '+x.tgl+' '+x.jam+'</small><br>Awal '+x.awal+' + Masuk '+x.masuk+' - Terjual '+x.terjual+' = <b>Sisa '+x.sisa+'</b><br>Harga '+rp(x.harga)+' | Omzet '+rp(x.terjual*x.harga)+'<br><button class="merah kecil" onclick="hapus('+i+')">🗑 Hapus</button></div>'});
 $('daftar').innerHTML=h;
 $('ring').innerHTML='📦 '+data.length+' Data Barang<br>🛒 Total Terjual: '+terjual+'<br>💰 Total Omzet: <b>'+rp(omzet)+'</b>';
 let a='';absenData.slice().reverse().forEach(x=>a+='<div class="kartu">📍 '+x.waktu+'<br>'+x.lokasi+'</div>');
 $('daftarAbsen').innerHTML=a}
-function kirimWA(){let t='📋 *REPORT SELES*\n'+new Date().toLocaleDateString('id-ID')+'\n\n',omzet=0;
+function kirimWA(){let t='📋 *REPORT SELES*\n\n',omzet=0;
 data.forEach((x,i)=>{omzet+=x.terjual*x.harga;
-t+=(i+1)+'. '+x.nama+'\nAwal '+x.awal+' Masuk '+x.masuk+' Terjual '+x.terjual+' Sisa '+x.sisa+'\nOmzet '+rp(x.terjual*x.harga)+'\n\n'});
+t+=(i+1)+'. '+x.nama+'\n'+x.tgl+' '+x.jam+'\nAwal '+x.awal+' Masuk '+x.masuk+' Terjual '+x.terjual+' Sisa '+x.sisa+'\nOmzet '+rp(x.terjual*x.harga)+'\n\n'});
 t+='*Total Omzet: '+rp(omzet)+'*';window.open('https://wa.me/?text='+encodeURIComponent(t))}
-function excel(){let c='Tanggal,Nama,Awal,Masuk,Terjual,Sisa,Harga,Omzet\n';
-data.forEach(x=>c+=x.tgl+','+x.nama+','+x.awal+','+x.masuk+','+x.terjual+','+x.sisa+','+x.harga+','+(x.terjual*x.harga)+'\n');
+function excel(){let c='Tanggal,Jam,Barcode,Nama,Awal,Masuk,Terjual,Sisa,Harga,Omzet\n';
+data.forEach(x=>c+=x.tgl+','+x.jam+','+x.barcode+','+x.nama+','+x.awal+','+x.masuk+','+x.terjual+','+x.sisa+','+x.harga+','+(x.terjual*x.harga)+'\n');
 let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c]));a.download='report-bree.csv';a.click()}
-function absen(){let waktu=new Date().toLocaleString('id-ID');
-if(!navigator.geolocation)return alert('GPS gak didukung HP ini bree');
+function absen(){if(!navigator.geolocation)return alert('GPS gak didukung HP ini bree');
 navigator.geolocation.getCurrentPosition(p=>{
-absenData.push({waktu:waktu,lokasi:'https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude});
+absenData.push({waktu:new Date().toLocaleString('id-ID'),lokasi:'https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude});
 localStorage.absenBree=JSON.stringify(absenData);tampil();alert('✅ Absen berhasil bree!')},
 ()=>alert('❌ GPS ditolak, izinkan lokasi dulu ya'))}
-async function scan(){if(!('BarcodeDetector' in window))return alert('Scan barcode gak didukung browser ini, ketik manual aja bree');
+async function scan(){if(!('BarcodeDetector' in window))return alert('Scan gak didukung browser ini, ketik barcode manual aja bree');
 try{let stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
 let v=$('cam');v.style.display='block';v.srcObject=stream;await v.play();
 let det=new BarcodeDetector(),iv=setInterval(async()=>{
 let hasil=await det.detect(v).catch(()=>[]);
 if(hasil.length){clearInterval(iv);stream.getTracks().forEach(t=>t.stop());v.style.display='none';
-$('nama').value=hasil[0].rawValue;cari();alert('📷 Barcode: '+hasil[0].rawValue)}},500)}
+$('barcode').value=hasil[0].rawValue;cariBarcode();
+if(!$('nama').value)alert('📷 Barcode baru bree, isi nama + harga sekali aja, abis itu otomatis')}},500)}
 catch(e){alert('❌ Kamera ditolak bree')}}
 setInterval(()=>$('jam').innerText=new Date().toLocaleString('id-ID'),1000);
 tampil();hitung();
