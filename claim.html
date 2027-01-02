@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aplikasi Claim</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 body{font-family:Arial,sans-serif;background:#f2f4f7;margin:0;padding:16px}
 .card{max-width:480px;margin:auto;background:#fff;padding:20px;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.1)}
@@ -14,8 +15,8 @@ input{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;border:1px so
 .total b{font-size:26px;color:#1b7a2e}
 button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;background:#1b7a2e;color:#fff;font-size:16px;font-weight:bold}
 .hapus{background:#eee;color:#333}
-#bukaPdf{display:none;text-align:center;text-decoration:none;padding:14px;margin-top:12px;border-radius:12px;background:#1565c0;color:#fff;font-size:16px;font-weight:bold}
 #namaPdf,#teksPeriode{font-size:14px;color:#555;margin-top:8px;word-break:break-all}
+#isiPdf canvas{width:100%;border:1px solid #ccc;border-radius:8px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -41,12 +42,13 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <label>Upload File PDF Claim</label>
 <input id="pdf" type="file" accept="application/pdf,.pdf">
 <div id="namaPdf"></div>
-<a id="bukaPdf" target="_blank">Buka PDF</a>
+<div id="isiPdf"></div>
 <div class="total">Total Claim<br><b id="total">Rp. 0</b></div>
 <button onclick="simpanExcel()">Simpan Excel</button>
 <button class="hapus" onclick="hapus()">Hapus Semua</button>
 </div>
 <script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const ids=['toko','rekening','namarekening','mulai','sampai','transaksi','bonus','userbaru'];
 const nominal=['transaksi','bonus','userbaru'];
 const val=id=>document.getElementById(id).value;
@@ -89,14 +91,29 @@ const keInput=d=>d.toISOString().slice(0,10);
 document.getElementById('sampai').value=keInput(hariIni);
 document.getElementById('mulai').value=keInput(mulai);
 }
-document.getElementById('pdf').addEventListener('change',e=>{
+document.getElementById('pdf').addEventListener('change',async e=>{
 const file=e.target.files[0];
 if(!file)return;
 namaPdf=file.name;
+document.getElementById('namaPdf').textContent='PDF: '+namaPdf+' (lagi dibuka...)';
+const wadah=document.getElementById('isiPdf');
+wadah.innerHTML='';
+try{
+const data=await file.arrayBuffer();
+const pdf=await pdfjsLib.getDocument({data}).promise;
+for(let i=1;i<=pdf.numPages;i++){
+const page=await pdf.getPage(i);
+const viewport=page.getViewport({scale:1.5});
+const canvas=document.createElement('canvas');
+canvas.width=viewport.width;
+canvas.height=viewport.height;
+wadah.appendChild(canvas);
+await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+}
 document.getElementById('namaPdf').textContent='PDF: '+namaPdf;
-const tombol=document.getElementById('bukaPdf');
-tombol.href=URL.createObjectURL(file);
-tombol.style.display='block';
+}catch(err){
+document.getElementById('namaPdf').textContent='PDF gagal dibuka: '+err.message;
+}
 });
 function simpanExcel(){
 const total=hitung();
@@ -121,7 +138,7 @@ if(!confirm('Hapus semua data?'))return;
 ids.forEach(id=>{document.getElementById(id).value='';localStorage.removeItem('claim_'+id)});
 document.getElementById('pdf').value='';
 document.getElementById('namaPdf').textContent='';
-document.getElementById('bukaPdf').style.display='none';
+document.getElementById('isiPdf').innerHTML='';
 namaPdf='';
 hitung();
 }
