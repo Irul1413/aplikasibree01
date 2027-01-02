@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aplikasi Claim</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 body{font-family:Arial,sans-serif;background:#f2f4f7;margin:0;padding:16px}
 .card{max-width:480px;margin:auto;background:#fff;padding:20px;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.1)}
@@ -117,24 +118,25 @@ document.getElementById('namaPdf').textContent='PDF gagal dibuka: '+err.message;
 });
 function simpanExcel(){
 const total=hitung();
-const baris=(a,b)=>`<tr><td style="background:#e8f5e9;font-weight:bold;padding:10px;border:1px solid #999;width:200px">${a}</td><td style="padding:10px;border:1px solid #999;width:340px">${b}</td></tr>`;
-const isi=`<html><head><meta charset="UTF-8"></head><body style="font-family:Arial">
-<table cellspacing="0" cellpadding="0">
-<tr><td colspan="2" style="background:#1b7a2e;color:#fff;font-size:20px;font-weight:bold;text-align:center;padding:14px">Dashboard Claim</td></tr>
-${baris('Nama Toko',val('toko'))}
-${baris('No Rekening',val('rekening'))}
-${baris('Nama Rekening',val('namarekening'))}
-${baris('Periode',teksPeriode())}
-${baris('Nominal Transaksi',rp(angka('transaksi')))}
-${baris('Nominal Bonus Keluar',rp(angka('bonus')))}
-${baris('Nominal User Baru',rp(angka('userbaru')))}
-<tr><td style="background:#c8e6c9;font-weight:bold;padding:12px;border:1px solid #999">Total Claim</td><td style="background:#c8e6c9;color:#1b7a2e;font-size:18px;font-weight:bold;padding:12px;border:1px solid #999">${rp(total)}</td></tr>
-${baris('File PDF Claim',namaPdf)}
-</table></body></html>`;
-const a=document.createElement('a');
-a.href=URL.createObjectURL(new Blob([isi],{type:'application/vnd.ms-excel'}));
-a.download='claim.xls';
-a.click();
+const data=[
+['Dashboard Claim',''],
+['Nama Toko',val('toko')],
+['No Rekening',val('rekening')],
+['Nama Rekening',val('namarekening')],
+['Periode',teksPeriode()],
+['Nominal Transaksi',angka('transaksi')],
+['Nominal Bonus Keluar',angka('bonus')],
+['Nominal User Baru',angka('userbaru')],
+['Total Claim',total],
+['File PDF Claim',namaPdf]
+];
+const ws=XLSX.utils.aoa_to_sheet(data);
+ws['!cols']=[{wch:24},{wch:42}];
+ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:1}}];
+['B6','B7','B8','B9'].forEach(sel=>{ws[sel].z='"Rp. "#,##0';});
+const wb=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb,ws,'Claim');
+XLSX.writeFile(wb,'claim.xlsx');
 }
 function hapus(){
 if(!confirm('Hapus semua data?'))return;
