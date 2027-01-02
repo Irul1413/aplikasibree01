@@ -99,7 +99,43 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 <h3>Backup Data</h3>
 <button class="backup" onclick="backupData()">Backup Data</button>
 </div>
-<script src="app1.js?v=1"></script>
-<script src="app2.js?v=1"></script>
-</body>
-</html>
+<script>
+var SUPABASE_URL = "https://jssoxeyxjzogwtsjqkkj.supabase.co";
+var SUPABASE_KEY = "sb_publishable_ZYE2ersQlLwbXvZHnAUVaQ_AuGJVcC2";
+var db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+var userAktif = null;
+var ids = ["idtoko","toko","teamleader","rekening","namarekening","mulai","sampai","transaksi","bonus","userbaru","linkdrive"];
+var daftar = JSON.parse(localStorage.getItem("claim_daftar") || "[]");
+var master = {};
+var hist = [];
+function el(id){ return document.getElementById(id); }
+function val(id){ return el(id).value; }
+function angka(id){ return parseInt(val(id).replace(/[^0-9]/g,"")) || 0; }
+function rp(n){ return "Rp. " + Number(n).toLocaleString("id-ID"); }
+function tgl(t){
+if(!t) return "";
+var d = new Date(t + "T00:00:00");
+return d.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"});
+}
+function periode(){ return tgl(val("mulai")) + " sd " + tgl(val("sampai")); }
+function simpanForm(){
+for(var i=0;i<ids.length;i++){ localStorage.setItem("claim_"+ids[i], val(ids[i])); }
+}
+function hitung(){
+var t = angka("transaksi") + angka("bonus") + angka("userbaru");
+el("total").innerHTML = rp(t);
+el("teksPeriode").innerHTML = "Periode: " + periode();
+simpanForm();
+return t;
+}
+function formatNominal(input){
+var n = parseInt(input.value.replace(/[^0-9]/g,"")) || 0;
+input.value = n ? n.toLocaleString("id-ID") : "";
+hitung();
+}
+function previewDrive(){
+var link = val("linkdrive");
+var cocok = link.match(/\/d\/([^\/]+)/);
+if(!cocok){ cocok = link.match(/[?&]id=([^&]+)/); }
+if(cocok){
+el("preview").src = "https://drive.google.com/file/d/" +
