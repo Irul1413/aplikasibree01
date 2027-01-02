@@ -48,6 +48,7 @@ button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:12px;backg
 </div>
 <script>
 const ids=['toko','rekening','namarekening','mulai','sampai','transaksi','bonus','userbaru'];
+const nominal=['transaksi','bonus','userbaru'];
 const val=id=>document.getElementById(id).value;
 const angka=id=>parseInt(val(id).replace(/\D/g,''))||0;
 const rp=n=>'Rp. '+n.toLocaleString('id-ID');
@@ -67,8 +68,18 @@ ids.forEach(id=>localStorage.setItem('claim_'+id,val(id)));
 return total;
 }
 ids.forEach(id=>{
-document.getElementById(id).value=localStorage.getItem('claim_'+id)||'';
-document.getElementById(id).addEventListener('input',hitung);
+const el=document.getElementById(id);
+el.value=localStorage.getItem('claim_'+id)||'';
+if(nominal.includes(id)&&el.value){
+el.value=(parseInt(el.value.replace(/\D/g,''))||0).toLocaleString('id-ID');
+}
+el.addEventListener('input',()=>{
+if(nominal.includes(id)){
+const n=parseInt(el.value.replace(/\D/g,''))||0;
+el.value=n?n.toLocaleString('id-ID'):'';
+}
+hitung();
+});
 });
 if(!val('sampai')||!val('mulai')){
 const hariIni=new Date();
