@@ -1,0 +1,175 @@
+var SUPABASE_URL = "https://jssoxeyxjzogwtsjqkkj.supabase.co";
+var SUPABASE_KEY = "sb_publishable_ZYE2ersQlLwbXvZHnAUVaQ_AuGJVcC2";
+var db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+var userAktif = null;
+var ids = ["idtoko","toko","teamleader","rekening","namarekening","mulai","sampai","transaksi","bonus","userbaru","linkdrive"];
+var daftar = JSON.parse(localStorage.getItem("claim_daftar") || "[]");
+var master = {};
+var hist = [];
+function el(id){ return document.getElementById(id); }
+function val(id){ return el(id).value; }
+function angka(id){ return parseInt(val(id).replace(/[^0-9]/g,"")) || 0; }
+function rp(n){ return "Rp. " + Number(n).toLocaleString("id-ID"); }
+function tgl(t){
+if(!t) return "";
+var d = new Date(t + "T00:00:00");
+return d.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"});
+}
+function periode(){ return tgl(val("mulai")) + " sd " + tgl(val("sampai")); }
+function simpanForm(){
+for(var i=0;i<ids.length;i++){ localStorage.setItem("claim_"+ids[i], val(ids[i])); }
+}
+function hitung(){
+var t = angka("transaksi") + angka("bonus") + angka("userbaru");
+el("total").innerHTML = rp(t);
+el("teksPeriode").innerHTML = "Periode: " + periode();
+simpanForm();
+return t;
+}
+function formatNominal(input){
+var n = parseInt(input.value.replace(/[^0-9]/g,"")) || 0;
+input.value = n ? n.toLocaleString("id-ID") : "";
+hitung();
+}
+function previewDrive(){
+var link = val("linkdrive");
+var cocok = link.match(/\/d\/([^\/]+)/);
+if(!cocok){ cocok = link.match(/[?&]id=([^&]+)/); }
+if(cocok){
+el("preview").src = "https://drive.google.com/file/d/" + cocok[1] + "/preview";
+el("preview").style.display = "block";
+el("infoDrive").innerHTML = "Cek PDF-nya bener gak bree?";
+}else{
+el("preview").style.display = "none";
+el("infoDrive").innerHTML = link ? "Link Drive gak kebaca bree" : "";
+}
+}
+function daftarAkun(){
+el("infoLogin").innerHTML = "Lagi daftar...";
+db.auth.signUp({email:val("email").trim(), password:val("password")}).then(function(res){
+if(res.error){ el("infoLogin").innerHTML = "Gagal daftar: " + res.error.message; return; }
+el("infoLogin").innerHTML = "Daftar berhasil bree. Kalo belum langsung masuk, cek email buat verifikasi, terus klik Login.";
+cekLogin();
+});
+}
+function login(){
+el("infoLogin").innerHTML = "Lagi login...";
+db.auth.signInWithPassword({email:val("email").trim(), password:val("password")}).then(function(res){
+if(res.error){ el("infoLogin").innerHTML = "Gagal login: " + res.error.message; return; }
+cekLogin();
+});
+}
+function logout(){
+db.auth.signOut().then(function(){ location.reload(); });
+}
+function cekLogin(){
+db.auth.getSession().then(function(res){
+var session = res.data.session;
+if(!session){
+el("loginCard").style.display = "block";
+el("app").style.display = "none";
+return;
+}
+userAktif = session.user;
+el("userEmail").innerHTML = userAktif.email;
+el("loginCard").style.display = "none";
+el("app").style.display = "block";
+muatData();
+});
+}
+function muatData(){
+el("infoData").innerHTML = "Lagi ambil data bareng...";
+db.from("toko").select("*").order("nama").then(function(res){
+if(res.error){ el("infoData").innerHTML = "Gagal ambil toko: " + res.error.message; return; }
+master = {};
+for(var i=0;i<res.data.length;i++){
+var t = res.data[i];
+master[t.nama] = {idtoko:t.idtoko || "", teamleader:t.teamleader || "", rekening:t.rekening || "", namarekening:t.namarekening || ""};
+}
+db.from("claim_history").select("*").order("created_at",{ascending:true}).then(function(res2){
+if(res2.error){ el("infoData").innerHTML = "Gagal ambil history: " + res2.error.message; return; }
+hist = res2.data;
+el("infoData").innerHTML = "Data bareng ke-update: " + Object.keys(master).length + " toko, " + hist.length + " history.";
+tampilDaftar();
+tampilHistory();
+hitung();
+});
+});
+}
+function labelToko(nama){
+var id = master[nama] && master[nama].idtoko ? master[nama].idtoko : "";
+return id ? id + " - " + nama : nama;
+}
+function pilihToko(nama){
+el("toko").value = nama;
+el("idtoko").value = master[nama].idtoko || "";
+el("teamleader").value = master[nama].teamleader || "";
+el("rekening").value = master[nama].rekening || "";
+el("namarekening").value = master[nama].namarekening || "";
+el("infoToko").innerHTML = "ID, team leader dan rekening otomatis keisi";
+el("saran").style.display = "none";
+el("saranId").style.display = "none";
+hitung();
+}
+function pilihDariSaran(elm){ pilihToko(elm.getAttribute("data-toko")); }
+function buatSaran(ketik){
+var html = "";
+var ada = false;
+for(var nama in master){
+var id = master[nama].idtoko || "";
+var cocokNama = nama.toLowerCase().indexOf(ketik) > -1;
+var cocokId = id.toLowerCase().indexOf(ketik) > -1;
+if((cocokNama || cocokId) && nama.toLowerCase() != ketik && id.toLowerCase() != ketik){
+html += "<div data-toko=\"" + nama + "\" onclick=\"pilihDariSaran(this)\">" + labelToko(nama) + "</div>";
+ada = true;
+}
+}
+return ada ? html : "";
+}
+function cekToko(){
+var ketik = val("toko").trim().toLowerCase();
+for(var nama in master){
+if(nama.toLowerCase() == ketik){ pilihToko(nama); return; }
+}
+var html = buatSaran(ketik);
+el("saran").innerHTML = html;
+el("saran").style.display = (ketik && html) ? "block" : "none";
+hitung();
+}
+function cekId(){
+var ketik = val("idtoko").trim().toLowerCase();
+for(var nama in master){
+var id = master[nama].idtoko || "";
+if(id && id.toLowerCase() == ketik){ pilihToko(nama); return; }
+}
+var html = buatSaran(ketik);
+el("saranId").innerHTML = html;
+el("saranId").style.display = (ketik && html) ? "block" : "none";
+hitung();
+}
+function pilihLeader(elm){
+el("teamleader").value = elm.innerHTML;
+el("saranLeader").style.display = "none";
+hitung();
+}
+function cekLeader(){
+var ketik = val("teamleader").trim().toLowerCase();
+var html = "";
+var ada = false;
+var sudah = {};
+var semua = [];
+for(var nama in master){ if(master[nama].teamleader) semua.push(master[nama].teamleader); }
+for(var i=0;i<hist.length;i++){ if(hist[i].teamleader) semua.push(hist[i].teamleader); }
+for(var k=0;k<semua.length;k++){
+var leader = semua[k];
+if(sudah[leader.toLowerCase()]) continue;
+sudah[leader.toLowerCase()] = true;
+if(leader.toLowerCase().indexOf(ketik) > -1 && leader.toLowerCase() != ketik){
+html += "<div onclick=\"pilihLeader(this)\">" + leader + "</div>";
+ada = true;
+}
+}
+el("saranLeader").innerHTML = html;
+el("saranLeader").style.display = (ketik && ada) ? "block" : "none";
+hitung();
+}
